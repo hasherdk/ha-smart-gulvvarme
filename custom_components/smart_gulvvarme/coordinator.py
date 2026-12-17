@@ -69,6 +69,7 @@ class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
         *,
         target_temperature: float | None = None,
         hvac_mode: str | None = None,
+        preset_mode: str | None = None,
     ) -> None:
         """Serialize writes with polls without postponing the next scheduled read."""
         async with self._room_lock:
@@ -82,6 +83,10 @@ class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
                     or self.gateway.available is not True
                     or room_id not in self.data
                     or (
+                        preset_mode is not None
+                        and preset_mode not in self.data[room_id].preset_modes
+                    )
+                    or (
                         hvac_mode is not None
                         and hvac_mode not in self.data[room_id].hvac_modes
                     )
@@ -92,6 +97,7 @@ class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
                     room_id,
                     target_temperature=target_temperature,
                     hvac_mode=hvac_mode,
+                    preset_mode=preset_mode,
                 )
             except ApiError as err:
                 raise HomeAssistantError(

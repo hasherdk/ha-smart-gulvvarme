@@ -7,6 +7,7 @@ from urllib.parse import quote
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
+PRESETS = ("none", "low", "medium", "high")
 BUILDINGS = "https://api.smart-gulvvarme.dk/v1/buildings"
 
 
@@ -35,6 +36,8 @@ class Room:
     last_measurement: datetime | None
     target_temperature: float | None
     hvac_mode: str | None
+    preset_mode: str | None
+    preset_modes: tuple[str, ...]
     hvac_modes: tuple[str, ...]
     hvac_action: str | None
 
@@ -87,6 +90,7 @@ class SmartGulvvarmeClient:
         *,
         target_temperature: float | None = None,
         hvac_mode: str | None = None,
+        preset_mode: str | None = None,
     ) -> Room:
         changes: dict[str, float | str] = {}
         if target_temperature is not None:
@@ -97,6 +101,10 @@ class SmartGulvvarmeClient:
             if hvac_mode not in ("heat", "off"):
                 raise ApiError
             changes["hvac_mode"] = hvac_mode
+        if preset_mode is not None:
+            if preset_mode not in PRESETS:
+                raise ApiError
+            changes["preset_mode"] = preset_mode
         if not changes:
             raise ApiError
         url = (
@@ -181,6 +189,12 @@ def _room(item: dict) -> Room:
     power = _number(item.get("power"))
     if power is not None and not 0 <= power <= 1:
         raise ApiError
+    preset = item.get("preset_mode")
+    presets = item.get("preset_modes", [])
+    if preset is not None and preset not in PRESETS:
+        raise ApiError
+    if not isinstance(presets, list) or any(value not in PRESETS for value in presets):
+        raise ApiError
     modes = item.get("hvac_modes", [])
     if not isinstance(modes, list) or any(
         value not in ("heat", "off") for value in modes
@@ -199,6 +213,8 @@ def _room(item: dict) -> Room:
         raise ApiError
     return Room(
         target_temperature=target,
+        preset_mode=preset,
+        preset_modes=tuple(presets),
         hvac_mode=mode,
         hvac_modes=tuple(modes),
         hvac_action=action,

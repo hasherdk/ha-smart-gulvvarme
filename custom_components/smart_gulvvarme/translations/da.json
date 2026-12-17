@@ -43,6 +43,16 @@
     "write_failed": {"message": "Smart Gulvvarme kunne ikke bekræfte ændringen. Kontrollér rummets indstillinger, før du prøver igen."}
   },
   "entity": {
+    "climate": {
+      "thermostat": {
+        "state_attributes": {
+          "preset_mode": {
+            "name": "Komfortniveau",
+            "state": {"none": "Ingen", "low": "Lav", "medium": "Mellem", "high": "Høj"}
+          }
+        }
+      }
+    },
     "binary_sensor": {
       "gateway": {"name": "Gateway"}
     },

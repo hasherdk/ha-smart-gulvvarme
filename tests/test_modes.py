@@ -29,6 +29,7 @@ async def test_pause_and_resume(hass: HomeAssistant, write_api: aioresponses) ->
     )
     state = hass.states.get(CLIMATE)
     assert state and state.state == "off"
+    assert state.attributes["preset_mode"] == "low"
     assert state.attributes["temperature"] == 21.5
     assert state.attributes["hvac_action"] == "off"
 
@@ -36,6 +37,7 @@ async def test_pause_and_resume(hass: HomeAssistant, write_api: aioresponses) ->
     await set_target(hass, 23)
     state = hass.states.get(CLIMATE)
     assert state and state.state == "off"
+    assert state.attributes["preset_mode"] == "low"
     assert state.attributes["temperature"] == 23
 
     write_api.patch(
@@ -56,6 +58,7 @@ async def test_pause_and_resume(hass: HomeAssistant, write_api: aioresponses) ->
     state = hass.states.get(CLIMATE)
     assert state and state.state == "heat"
     assert state.attributes["hvac_action"] == "idle"
+    assert state.attributes["preset_mode"] == "low"
     assert state.attributes["temperature"] == 23
     assert [r.kwargs["json"] for r in write_api.requests["PATCH", URL(ROOM_URL)]] == [
         {"hvac_mode": "off"},

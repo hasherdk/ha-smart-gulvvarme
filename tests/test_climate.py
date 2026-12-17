@@ -21,6 +21,8 @@ CONTROLLED = {
     "hvac_mode": "heat",
     "hvac_modes": ["heat", "off"],
     "hvac_action": "heating",
+    "preset_mode": "low",
+    "preset_modes": ["none", "low", "medium", "high"],
 }
 
 
