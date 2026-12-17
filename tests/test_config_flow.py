@@ -6,11 +6,12 @@ from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from .helpers import BUILDINGS, HOME, KEY, ROOMS
+from .helpers import BUILDING, BUILDINGS, HOME, KEY, ROOMS
 
 
 async def test_discover(hass: HomeAssistant, api: aioresponses) -> None:
     api.get(BUILDINGS, payload=[HOME, {"id": "house-b"}])
+    api.get(BUILDING, payload=HOME)
     api.get(ROOMS, payload=[])
     flow = hass.config_entries.flow
     result = await flow.async_init("smart_gulvvarme", context={"source": SOURCE_USER})
@@ -64,5 +65,6 @@ async def test_setup_translations(
     prefix = "component.smart_gulvvarme.config."
     assert strings[prefix + "step.user.data.api_key"] == label
     assert strings[prefix + "abort.already_configured"]
+    assert strings[prefix + "step.never_connected.description"]
     for message in ("invalid_auth", "cannot_connect", "no_buildings"):
         assert strings[prefix + "error." + message]

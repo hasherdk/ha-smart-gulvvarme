@@ -8,7 +8,7 @@ from homeassistant.helpers.device_registry import DeviceEntry
 from .const import DOMAIN
 from .coordinator import BuildingCoordinator, BuildingEntry
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: BuildingEntry) -> bool:
@@ -34,9 +34,13 @@ async def async_remove_config_entry_device(
 
     coordinator = entry.runtime_data
     prefix = f"{coordinator.building_id}:"
-    return coordinator.last_update_success and any(
-        domain == DOMAIN
-        and identifier.startswith(prefix)
-        and identifier.removeprefix(prefix) not in coordinator.data
-        for domain, identifier in device.identifiers
+    return (
+        coordinator.last_update_success
+        and coordinator.rooms_available
+        and any(
+            domain == DOMAIN
+            and identifier.startswith(prefix)
+            and identifier.removeprefix(prefix) not in coordinator.data
+            for domain, identifier in device.identifiers
+        )
     )

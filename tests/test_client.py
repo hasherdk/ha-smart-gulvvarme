@@ -10,7 +10,7 @@ from custom_components.smart_gulvvarme.client import (
     SmartGulvvarmeClient,
 )
 
-from .helpers import BUILDINGS, HOME, KEY, KITCHEN, ROOMS
+from .helpers import BUILDING, BUILDINGS, HOME, KEY, KITCHEN, ROOMS
 
 
 async def test_discovery(api: aioresponses) -> None:
@@ -123,3 +123,13 @@ async def test_room_percentages(api: aioresponses) -> None:
     assert rooms[0].battery == 91
     assert rooms[1].battery is None
     assert [r.valve_duty_cycle for r in rooms] == [50, 0, 100, None]
+
+
+@pytest.mark.parametrize(
+    "metadata", [{**HOME, "id": "other"}, {**HOME, "available": 0}]
+)
+async def test_invalid_gateway(api: aioresponses, metadata: dict) -> None:
+    api.get(BUILDING, payload=metadata)
+    async with ClientSession() as session:
+        with pytest.raises(ApiError):
+            await SmartGulvvarmeClient(session, KEY).gateway("house-a")

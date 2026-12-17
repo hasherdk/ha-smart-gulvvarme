@@ -13,6 +13,9 @@
         "description": "Smart Gulvvarme afviste den nuværende API-nøgle. Indtast en nøgle med adgangen buildings:read til denne bygning.",
         "data": {"api_key": "Ny API-nøgle"}
       },
+      "never_connected": {
+        "description": "Denne gateway har aldrig været tilsluttet. Kontrollér strømmen og internetforbindelsen. Du kan afslutte opsætningen nu. Målingerne vises, når gatewayen får forbindelse."
+      },
       "building": {
         "data": {"building_id": "Bygning"}
       }
@@ -28,7 +31,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "gateway": {"name": "Gateway"}
+    },
     "sensor": {
+      "last_gateway_contact": {"name": "Seneste kontakt med gateway"},
       "last_measurement": {
         "name": "Seneste måling"
       },

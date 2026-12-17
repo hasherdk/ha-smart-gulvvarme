@@ -67,6 +67,9 @@ class SmartGulvvarmeConfigFlow(ConfigFlow, domain=DOMAIN):
                         )
                     errors["base"] = "no_access"
                 elif buildings:
+                    self._never_connected = {
+                        b.id for b in buildings if b.never_connected
+                    }
                     self._names = {b.id: b.name or b.id for b in buildings}
                     return await self.async_step_building()
                 else:
@@ -92,13 +95,29 @@ class SmartGulvvarmeConfigFlow(ConfigFlow, domain=DOMAIN):
             identifier = user_input[CONF_BUILDING_ID]
             await self.async_set_unique_id(identifier)
             self._abort_if_unique_id_configured()
-            return self.async_create_entry(
-                title=self._names[identifier],
-                data={CONF_API_KEY: self._key, CONF_BUILDING_ID: identifier},
-            )
+            if identifier in self._never_connected:
+                return await self.async_step_never_connected()
+            return self._create_building_entry(identifier)
         return self.async_show_form(
             step_id="building",
             data_schema=probatio.Schema(
                 {probatio.Required(CONF_BUILDING_ID): probatio.In(self._names)}
             ),
+        )
+
+    async def async_step_never_connected(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is None:
+            return self.async_show_form(
+                step_id="never_connected", data_schema=probatio.Schema({})
+            )
+        assert self.unique_id is not None
+        self._abort_if_unique_id_configured()
+        return self._create_building_entry(self.unique_id)
+
+    def _create_building_entry(self, identifier: str) -> ConfigFlowResult:
+        return self.async_create_entry(
+            title=self._names[identifier],
+            data={CONF_API_KEY: self._key, CONF_BUILDING_ID: identifier},
         )

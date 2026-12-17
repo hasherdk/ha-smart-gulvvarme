@@ -24,6 +24,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .client import Room
 from .const import DOMAIN
 from .coordinator import BuildingCoordinator, BuildingEntry
+from .gateway import GatewayEntity
 
 PARALLEL_UPDATES = 0
 
@@ -88,6 +89,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
+    async_add_entities([LastGatewayContact(coordinator)])
     devices = dr.async_get(hass)
     known: set[str] = set()
 
@@ -140,8 +142,21 @@ class RoomSensor(CoordinatorEntity[BuildingCoordinator], SensorEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and self.room_id in self.coordinator.data
+        return (
+            super().available
+            and self.coordinator.gateway.available is True
+            and self.room_id in self.coordinator.data
+        )
 
     @property
     def native_value(self) -> float | datetime | None:
         return self.entity_description.value(self.coordinator.data[self.room_id])
+
+
+class LastGatewayContact(GatewayEntity, SensorEntity):
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_translation_key = "last_gateway_contact"
+
+    @property
+    def native_value(self) -> datetime | None:
+        return self.coordinator.gateway.last_seen
