@@ -1,11 +1,15 @@
 """Room measurements."""
 
+from collections.abc import Callable
+from dataclasses import dataclass
+
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
+    SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfTemperature
+from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -18,6 +22,43 @@ from .coordinator import BuildingCoordinator, BuildingEntry
 PARALLEL_UPDATES = 0
 
 
+@dataclass(frozen=True, kw_only=True)
+class RoomSensorDescription(SensorEntityDescription):
+    value: Callable[[Room], float | None]
+
+
+ROOM_SENSORS = (
+    RoomSensorDescription(
+        key="temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        value=lambda room: room.current_temperature,
+    ),
+    RoomSensorDescription(
+        key="humidity",
+        device_class=SensorDeviceClass.HUMIDITY,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        value=lambda room: room.current_humidity,
+    ),
+    RoomSensorDescription(
+        key="battery",
+        device_class=SensorDeviceClass.BATTERY,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        value=lambda room: room.battery,
+    ),
+    RoomSensorDescription(
+        key="valve_duty_cycle",
+        translation_key="valve_duty_cycle",
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        value=lambda room: room.valve_duty_cycle,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: BuildingEntry,
@@ -25,21 +66,27 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     async_add_entities(
-        RoomTemperature(coordinator, room) for room in coordinator.data.values()
+        RoomSensor(coordinator, room, description)
+        for room in coordinator.data.values()
+        for description in ROOM_SENSORS
     )
 
 
-class RoomTemperature(CoordinatorEntity[BuildingCoordinator], SensorEntity):
+class RoomSensor(CoordinatorEntity[BuildingCoordinator], SensorEntity):
     _attr_has_entity_name = True
-    _attr_device_class = SensorDeviceClass.TEMPERATURE
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    entity_description: RoomSensorDescription
 
-    def __init__(self, coordinator: BuildingCoordinator, room: Room) -> None:
+    def __init__(
+        self,
+        coordinator: BuildingCoordinator,
+        room: Room,
+        description: RoomSensorDescription,
+    ) -> None:
+        self.entity_description = description
         super().__init__(coordinator)
         self.room_id = room.id
         identifier = f"{coordinator.building_id}:{room.id}"
-        self._attr_unique_id = f"{identifier}:temperature"
+        self._attr_unique_id = f"{identifier}:{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, identifier)},
             name=f"Smart Gulvvarme {room.name or room.id}",
@@ -51,4 +98,4 @@ class RoomTemperature(CoordinatorEntity[BuildingCoordinator], SensorEntity):
 
     @property
     def native_value(self) -> float | None:
-        return self.coordinator.data[self.room_id].current_temperature
+        return self.entity_description.value(self.coordinator.data[self.room_id])
