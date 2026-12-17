@@ -1,10 +1,14 @@
 """Isolated Home Assistant instance with the checkout installed."""
 
 from collections.abc import AsyncIterator
+from functools import partial
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 import pytest
-from homeassistant import bootstrap, config_entries, loader
+from aiohttp import ClientResponse
+from aioresponses import aioresponses
+from homeassistant import bootstrap, config_entries, loader, setup
 from homeassistant.core import HomeAssistant
 
 
@@ -20,8 +24,19 @@ async def hass(tmp_path: Path) -> AsyncIterator[HomeAssistant]:
         instance.config_entries = config_entries.ConfigEntries(instance, {})
         await loader.async_get_custom_components(instance)
         assert await bootstrap.async_load_base_functionality(instance)
+        assert await setup.async_setup_component(instance, "network", {})
         await instance.async_start()
         await instance.async_block_till_done()
         yield instance
     finally:
         await instance.async_stop(force=True)
+
+
+@pytest.fixture
+async def api() -> AsyncIterator[aioresponses]:
+    """Intercept HTTP and reject unregistered requests, including writes."""
+    # aioresponses does not supply the stream writer required by aiohttp.
+    response = partial(ClientResponse, stream_writer=Mock(output_size=0))
+    with patch("aioresponses.core.ClientResponse", response), aioresponses() as service:
+        yield service
+        assert all(method == "GET" for method, url in service.requests)
