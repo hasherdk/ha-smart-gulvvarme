@@ -16,8 +16,8 @@ from homeassistant.const import (
     EntityCategory,
     UnitOfTemperature,
 )
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -88,11 +88,34 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(
-        RoomSensor(coordinator, room, description)
-        for room in coordinator.data.values()
-        for description in ROOM_SENSORS
-    )
+    devices = dr.async_get(hass)
+    known: set[str] = set()
+
+    @callback
+    def discover_rooms() -> None:
+        new_rooms = []
+        for room in coordinator.data.values():
+            identifier = (DOMAIN, f"{coordinator.building_id}:{room.id}")
+            device = devices.async_get_device_by_identifier(identifier, entry.entry_id)
+            if room.id not in known or device is None:
+                new_rooms.append(room)
+                known.add(room.id)
+            elif device.name != (name := _room_name(room)):
+                devices.async_update_device(device.id, name=name)
+
+        if new_rooms:
+            async_add_entities(
+                RoomSensor(coordinator, room, description)
+                for room in new_rooms
+                for description in ROOM_SENSORS
+            )
+
+    discover_rooms()
+    entry.async_on_unload(coordinator.async_add_listener(discover_rooms))
+
+
+def _room_name(room: Room) -> str:
+    return f"Smart Gulvvarme {room.name or room.id}"
 
 
 class RoomSensor(CoordinatorEntity[BuildingCoordinator], SensorEntity):
@@ -110,9 +133,9 @@ class RoomSensor(CoordinatorEntity[BuildingCoordinator], SensorEntity):
         self.room_id = room.id
         identifier = f"{coordinator.building_id}:{room.id}"
         self._attr_unique_id = f"{identifier}:{description.key}"
-        self._attr_device_info = DeviceInfo(
+        self._attr_device_info = dr.DeviceInfo(
             identifiers={(DOMAIN, identifier)},
-            name=f"Smart Gulvvarme {room.name or room.id}",
+            name=_room_name(room),
         )
 
     @property
