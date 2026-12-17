@@ -5,7 +5,6 @@ from aioresponses import aioresponses
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-
 from homeassistant.helpers import entity_registry
 from yarl import URL
 
