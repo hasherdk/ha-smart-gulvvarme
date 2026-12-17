@@ -29,6 +29,9 @@
   },
   "entity": {
     "sensor": {
+      "last_measurement": {
+        "name": "Seneste måling"
+      },
       "valve_duty_cycle": {
         "name": "Ventilens åbningstid i procent"
       }

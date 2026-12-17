@@ -29,6 +29,9 @@
   },
   "entity": {
     "sensor": {
+      "last_measurement": {
+        "name": "Last measurement"
+      },
       "valve_duty_cycle": {
         "name": "Valve duty cycle"
       }
