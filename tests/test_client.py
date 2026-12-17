@@ -125,7 +125,9 @@ async def test_room_percentages(api: aioresponses) -> None:
     assert [r.valve_duty_cycle for r in rooms] == [50, 0, 100, None]
 
 
-@pytest.mark.parametrize("metadata", [{**HOME, "id": "other"}, {**HOME, "available": 0}])
+@pytest.mark.parametrize(
+    "metadata", [{**HOME, "id": "other"}, {**HOME, "available": 0}]
+)
 async def test_invalid_gateway(api: aioresponses, metadata: dict) -> None:
     api.get(BUILDING, payload=metadata)
     async with ClientSession() as session:
