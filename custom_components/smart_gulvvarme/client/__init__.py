@@ -35,6 +35,7 @@ class Room:
     last_measurement: datetime | None
     target_temperature: float | None
     hvac_mode: str | None
+    hvac_modes: tuple[str, ...]
     hvac_action: str | None
 
 
@@ -80,18 +81,30 @@ class SmartGulvvarmeClient:
         return [_room(item) for item in _records(data)]
 
     async def update_room(
-        self, building_id: str, room_id: str, *, target_temperature: float
+        self,
+        building_id: str,
+        room_id: str,
+        *,
+        target_temperature: float | None = None,
+        hvac_mode: str | None = None,
     ) -> Room:
-        if _number(target_temperature) is None or not 7 <= target_temperature <= 35:
+        changes: dict[str, float | str] = {}
+        if target_temperature is not None:
+            if _number(target_temperature) is None or not 7 <= target_temperature <= 35:
+                raise ApiError
+            changes["target_temperature"] = target_temperature
+        if hvac_mode is not None:
+            if hvac_mode not in ("heat", "off"):
+                raise ApiError
+            changes["hvac_mode"] = hvac_mode
+        if not changes:
             raise ApiError
         url = (
             f"{BUILDINGS}/{quote(building_id, safe='')}/rooms/{quote(room_id, safe='')}"
         )
-        result = await self._request(
-            "PATCH", url, {"target_temperature": target_temperature}
-        )
+        result = await self._request("PATCH", url, changes)
         [item] = _records([result])
-        if item["id"] != room_id or item.get("target_temperature") is None:
+        if item["id"] != room_id or any(item.get(field) is None for field in changes):
             raise ApiError
         return _room(item)
 
@@ -168,6 +181,11 @@ def _room(item: dict) -> Room:
     power = _number(item.get("power"))
     if power is not None and not 0 <= power <= 1:
         raise ApiError
+    modes = item.get("hvac_modes", [])
+    if not isinstance(modes, list) or any(
+        value not in ("heat", "off") for value in modes
+    ):
+        raise ApiError
     mode, action = item.get("hvac_mode"), item.get("hvac_action")
     target = _number(item.get("target_temperature"))
     if mode not in (None, "heat", "off") or action not in (
@@ -182,6 +200,7 @@ def _room(item: dict) -> Room:
     return Room(
         target_temperature=target,
         hvac_mode=mode,
+        hvac_modes=tuple(modes),
         hvac_action=action,
         id=item["id"],
         name=item.get("name"),

@@ -18,6 +18,7 @@ CONTROLLED = {
     "current_humidity": 47.5,
     "target_temperature": 21.5,
     "hvac_mode": "heat",
+    "hvac_modes": ["heat", "off"],
     "hvac_action": "heating",
 }
 

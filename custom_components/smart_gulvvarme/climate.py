@@ -38,14 +38,22 @@ async def async_setup_entry(
 
 class Thermostat(RoomEntity, ClimateEntity):
     _attr_name = None
-    _attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_min_temp = 7
     _attr_max_temp = 35
 
     @property
+    def supported_features(self) -> ClimateEntityFeature:
+        features = ClimateEntityFeature.TARGET_TEMPERATURE
+        if HVACMode.HEAT in self.hvac_modes:
+            features |= ClimateEntityFeature.TURN_ON
+        if HVACMode.OFF in self.hvac_modes:
+            features |= ClimateEntityFeature.TURN_OFF
+        return features
+
+    @property
     def hvac_modes(self) -> list[HVACMode]:
-        return [HVACMode.HEAT, HVACMode.OFF]
+        return [HVACMode(mode) for mode in self.room.hvac_modes]
 
     @property
     def hvac_mode(self) -> HVACMode | None:
@@ -69,5 +77,10 @@ class Thermostat(RoomEntity, ClimateEntity):
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         await self.coordinator.async_update_room(
-            self.room_id, target_temperature=kwargs[ATTR_TEMPERATURE]
+            self.room_id,
+            target_temperature=kwargs[ATTR_TEMPERATURE],
+            hvac_mode=kwargs.get("hvac_mode"),
         )
+
+    async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
+        await self.coordinator.async_update_room(self.room_id, hvac_mode=hvac_mode)
