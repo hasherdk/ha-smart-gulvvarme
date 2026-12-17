@@ -3,8 +3,14 @@
 from typing import Any
 
 import probatio
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import CONF_API_KEY
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     TextSelector,
@@ -13,13 +19,18 @@ from homeassistant.helpers.selector import (
 )
 
 from .client import ApiError, AuthenticationError, SmartGulvvarmeClient
-from .const import CONF_BUILDING_ID, DOMAIN
+from .const import CONF_BUILDING_ID, CONF_ENABLE_CONTROL, DOMAIN
 
 
 class SmartGulvvarmeConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up monitoring for a building."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlowWithReload:
+        return ControlOptionsFlow()
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -120,4 +131,26 @@ class SmartGulvvarmeConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title=self._names[identifier],
             data={CONF_API_KEY: self._key, CONF_BUILDING_ID: identifier},
+        )
+
+
+class ControlOptionsFlow(OptionsFlowWithReload):
+    """Enable room controls independently for each building."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=probatio.Schema(
+                {
+                    probatio.Required(
+                        CONF_ENABLE_CONTROL,
+                        default=self.config_entry.options.get(CONF_ENABLE_CONTROL)
+                        is True,
+                    ): bool,
+                }
+            ),
         )

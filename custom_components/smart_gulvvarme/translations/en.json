@@ -30,6 +30,14 @@
       "no_buildings": "This key has no buildings. Check building access in Smart Gulvvarme."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "description": "Leave off for read-only monitoring. Enabling thermostats lets users and automations change heating in this building. The API key needs buildings:write in addition to buildings:read.",
+        "data": {"enable_control": "Enable room control"}
+      }
+    }
+  },
   "exceptions": {
     "write_denied": {"message": "Smart Gulvvarme denied the change. Check the API key and its buildings:write permission."},
     "write_failed": {"message": "Smart Gulvvarme could not confirm the change. Check the room settings before trying again."}
