@@ -1,5 +1,6 @@
 """Isolated Home Assistant instance with the checkout installed."""
 
+import re
 from collections.abc import AsyncIterator
 from functools import partial
 from pathlib import Path
@@ -10,6 +11,8 @@ from aiohttp import ClientResponse
 from aioresponses import aioresponses
 from homeassistant import bootstrap, config_entries, loader, setup
 from homeassistant.core import HomeAssistant
+
+from .helpers import BUILDINGS, KITCHEN
 
 
 @pytest.fixture
@@ -34,9 +37,16 @@ async def hass(tmp_path: Path) -> AsyncIterator[HomeAssistant]:
 
 @pytest.fixture
 async def api() -> AsyncIterator[aioresponses]:
-    """Intercept HTTP and reject unregistered requests, including writes."""
+    """Model write-capable credentials and fail on any attempted write."""
     # aioresponses does not supply the stream writer required by aiohttp.
     response = partial(ClientResponse, stream_writer=Mock(output_size=0))
     with patch("aioresponses.core.ClientResponse", response), aioresponses() as service:
+        # A real key is opaque. Accept room updates even during key rotation
+        # so a successful, silently ignored write also fails the test below.
+        service.patch(
+            re.compile(rf"^{re.escape(BUILDINGS)}/[^/]+/rooms/[^/]+$"),
+            payload=KITCHEN,
+            repeat=True,
+        )
         yield service
         assert all(method == "GET" for method, url in service.requests)

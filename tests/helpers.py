@@ -6,7 +6,7 @@ from unittest.mock import patch
 from homeassistant.core import HomeAssistant
 
 BUILDINGS = "https://api.smart-gulvvarme.dk/v1/buildings"
-KEY = "synthetic-read-key"
+KEY = "synthetic-read-write-key"
 HOME = {
     "id": "house-a",
     "name": "Home",
