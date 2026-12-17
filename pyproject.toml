@@ -1,0 +1,33 @@
+[project]
+name = "ha-smart-gulvvarme"
+version = "0.1.0.dev0"
+requires-python = ">=3.14.10,<3.15"
+
+[dependency-groups]
+dev = [
+    "homeassistant==2026.12.1",
+    "aioresponses",
+    "time-machine",
+    "mypy",
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "ruff",
+]
+
+[tool.uv]
+exclude-newer = "7 days"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.mypy]
+files = ["custom_components", "tests"]
+explicit_package_bases = true
+check_untyped_defs = true
+
+[tool.ruff]
+extend-exclude = [".agents"]

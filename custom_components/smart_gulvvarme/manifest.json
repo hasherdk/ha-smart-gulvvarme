@@ -1,0 +1,10 @@
+{
+  "domain": "smart_gulvvarme",
+  "name": "Smart Gulvvarme",
+  "codeowners": ["@hasherdk"],
+  "documentation": "https://github.com/hasherdk/ha-smart-gulvvarme",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/hasherdk/ha-smart-gulvvarme/issues",
+  "version": "0.1.0.dev0"
+}
