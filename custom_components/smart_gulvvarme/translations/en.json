@@ -23,5 +23,12 @@
       "no_access": "This key cannot access the configured building. Check building access in Smart Gulvvarme.",
       "no_buildings": "This key has no buildings. Check building access in Smart Gulvvarme."
     }
+  },
+  "entity": {
+    "sensor": {
+      "valve_duty_cycle": {
+        "name": "Valve duty cycle"
+      }
+    }
   }
 }
