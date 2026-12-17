@@ -106,6 +106,13 @@ jobs:
           bash .github/release.sh
           git tag 0.1.0b1 HEAD
           git checkout --detach HEAD^
+          component=custom_components/smart_gulvvarme
+          echo "Notes" > "$component/notes.md"
+          echo "Guide" > "$component/guide.rst"
+          git add "$component"
+          git -c user.name=test -c user.email=test@example.com commit -m "Documentation only"
+          source .github/package-paths.sh
+          git diff --exit-code 0.1.0b1^ HEAD -- "${package_paths[@]}"
           bash .github/release.sh 0.1.0b1 0.1.0
           bash .github/marketplace.sh
           test "$(git diff --name-only 0.1.0b1 HEAD)" = custom_components/smart_gulvvarme/manifest.json
@@ -114,17 +121,37 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          paths=(custom_components hacs.json ':(exclude)**/*.md' ':(exclude)**/*.rst')
+          source .github/package-paths.sh
           if [[ "$BEFORE" == 0000000000000000000000000000000000000000 ]] ||
-             [[ -n $(git diff --name-only "$BEFORE" HEAD -- "${paths[@]}") ]]; then
+             [[ -n $(git diff --name-only "$BEFORE" HEAD -- "${package_paths[@]}") ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+  dry-run:
+    needs: [python, hassfest, audit, codeql, marketplace]
+    if: >-
+      github.repository == 'hasherdk/ha-smart-gulvvarme' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && !inputs.publish
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate stable release without publishing
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          bash .github/release.sh "$CANDIDATE" "$VERSION"
+          bash .github/marketplace.sh
+          git show --stat HEAD
 
   release:
     needs: [python, hassfest, audit, codeql, marketplace]
     if: >-
       github.repository == 'hasherdk/ha-smart-gulvvarme' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
        (github.event_name == 'push' && needs.marketplace.outputs.changed == 'true'))
     runs-on: ubuntu-24.04
     concurrency: marketplace-release
@@ -163,6 +190,7 @@ jobs:
           # A slower run must never supersede a newer package on main.
           gh auth setup-git
           git fetch origin main
-          git diff --exit-code "$GITHUB_SHA" FETCH_HEAD -- custom_components hacs.json
+          source .github/package-paths.sh
+          git diff --exit-code "$GITHUB_SHA" FETCH_HEAD -- "${package_paths[@]}"
           git push origin "HEAD:refs/tags/$VERSION"
           gh release create "$VERSION" --verify-tag --generate-notes "${flags[@]}"

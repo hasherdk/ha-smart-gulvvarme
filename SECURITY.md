@@ -30,8 +30,8 @@ reviews the code before running untrusted workflows or merging.
 
 Check changes to workflow permissions, action SHAs, image digests and
 lockfile sources against upstream releases. Dependabot proposes weekly
-updates. Keep the seven-day age limit in uv and Dependabot. For an urgent
-security fix, document the advisory, exact version, reason and removal
+updates. The seven-day age limit in uv and Dependabot applies only to
+Python packages. For an urgent security fix, document the advisory, exact version, reason and removal
 date in the PR. Add only the affected package under
 [`tool.uv.exclude-newer-package`](https://docs.astral.sh/uv/reference/settings/#exclude-newer-package)
 with a UTC cutoff just after the fixed release. Run

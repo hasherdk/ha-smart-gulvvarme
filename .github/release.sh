@@ -26,7 +26,8 @@ else
   ref="refs/tags/$candidate"
   git merge-base --is-ancestor "$ref^" HEAD
   # Allow documentation and tooling changes since the test, never a package change.
-  git diff --exit-code "$ref^" HEAD -- custom_components hacs.json
+  source .github/package-paths.sh
+  git diff --exit-code "$ref^" HEAD -- "${package_paths[@]}"
   git diff --exit-code "$ref^" "$ref" -- . ":(exclude)$manifest"
   git show "$ref:$manifest" | jq -e --arg v "$candidate" '.version == $v'
   diff <(git show "$ref:$manifest" | jq -S 'del(.version)') <(jq -S 'del(.version)' "$manifest")
