@@ -17,11 +17,21 @@
         "data": {"building_id": "Building"}
       }
     },
+    "abort": {
+      "already_configured": "This building is already configured."
+    },
     "error": {
       "invalid_auth": "Check the API key and its buildings:read permission.",
       "cannot_connect": "Could not retrieve buildings from Smart Gulvvarme. Try again later.",
       "no_access": "This key cannot access the configured building. Check building access in Smart Gulvvarme.",
       "no_buildings": "This key has no buildings. Check building access in Smart Gulvvarme."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "valve_duty_cycle": {
+        "name": "Valve duty cycle"
+      }
     }
   }
 }

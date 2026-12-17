@@ -84,6 +84,10 @@ async def test_room_temperatures(api: aioresponses) -> None:
         [{"id": "a", "name": 2}],
         [{"id": "a", "current_temperature": True}],
         [{"id": "a", "current_temperature": "22"}],
+        [{"id": "a", "power": 1.1}],
+        [{"id": "a", "power": -0.1}],
+        [{"id": "a", "sensor": []}],
+        [{"id": "a", "sensor": {"batt": 91}}],
         [{"id": "a"}, {"id": "a"}],
     ],
 )
@@ -92,3 +96,27 @@ async def test_invalid_rooms(api: aioresponses, data: object) -> None:
     async with ClientSession() as session:
         with pytest.raises(ApiError):
             await SmartGulvvarmeClient(session, KEY).rooms("house-a")
+
+
+async def test_room_percentages(api: aioresponses) -> None:
+    api.get(
+        ROOMS,
+        payload=[
+            {
+                **KITCHEN,
+                "current_humidity": 47.5,
+                "sensor": {"id": "a", "batt": 91},
+                "power": 0.5,
+                "manual_power": 0,
+            },
+            {"id": "hall", "sensor": None, "power": 0},
+            {"id": "bed", "power": 1},
+            {"id": "bath", "power": None},
+        ],
+    )
+    async with ClientSession() as session:
+        rooms = await SmartGulvvarmeClient(session, KEY).rooms("house-a")
+    assert rooms[0].current_humidity == 47.5
+    assert rooms[0].battery == 91
+    assert rooms[1].battery is None
+    assert [r.valve_duty_cycle for r in rooms] == [50, 0, 100, None]

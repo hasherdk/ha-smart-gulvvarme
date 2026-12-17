@@ -17,11 +17,21 @@
         "data": {"building_id": "Bygning"}
       }
     },
+    "abort": {
+      "already_configured": "Denne bygning er allerede konfigureret."
+    },
     "error": {
       "invalid_auth": "Kontrollér API-nøglen, og at den har adgangen buildings:read.",
       "cannot_connect": "Kunne ikke hente bygninger fra Smart Gulvvarme. Prøv igen senere.",
       "no_access": "Nøglen giver ikke adgang til den valgte bygning. Kontrollér adgangen i Smart Gulvvarme.",
       "no_buildings": "Nøglen giver ikke adgang til nogen bygninger. Kontrollér adgangen i Smart Gulvvarme."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "valve_duty_cycle": {
+        "name": "Ventilens åbningstid i procent"
+      }
     }
   }
 }

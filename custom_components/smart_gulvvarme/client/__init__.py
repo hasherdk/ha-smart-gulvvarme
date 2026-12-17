@@ -20,6 +20,9 @@ class Room:
     id: str
     name: str | None
     current_temperature: float | None
+    current_humidity: float | None
+    battery: float | None
+    valve_duty_cycle: float | None
 
 
 class ApiError(Exception):
@@ -42,10 +45,7 @@ class SmartGulvvarmeClient:
 
     async def rooms(self, building_id: str) -> list[Room]:
         data = await self._get(f"{BUILDINGS}/{quote(building_id, safe='')}/rooms")
-        return [
-            Room(item["id"], item.get("name"), _number(item.get("current_temperature")))
-            for item in _records(data)
-        ]
+        return [_room(item) for item in _records(data)]
 
     async def _get(self, url: str) -> object:
         try:
@@ -91,3 +91,22 @@ def _number(value: object) -> float | None:
     if isinstance(value, float) and not math.isfinite(value):
         raise ApiError
     return value
+
+
+def _room(item: dict) -> Room:
+    sensor = item.get("sensor")
+    if sensor is None:
+        sensor = {}
+    else:
+        _records([sensor])
+    power = _number(item.get("power"))
+    if power is not None and not 0 <= power <= 1:
+        raise ApiError
+    return Room(
+        id=item["id"],
+        name=item.get("name"),
+        current_temperature=_number(item.get("current_temperature")),
+        current_humidity=_number(item.get("current_humidity")),
+        battery=_number(sensor.get("batt")),
+        valve_duty_cycle=power * 100 if power is not None else None,
+    )

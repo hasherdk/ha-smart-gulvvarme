@@ -63,5 +63,6 @@ async def test_setup_translations(
     )
     prefix = "component.smart_gulvvarme.config."
     assert strings[prefix + "step.user.data.api_key"] == label
+    assert strings[prefix + "abort.already_configured"]
     for message in ("invalid_auth", "cannot_connect", "no_buildings"):
         assert strings[prefix + "error." + message]
