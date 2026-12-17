@@ -2,6 +2,7 @@
 
 import math
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from urllib.parse import quote
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
@@ -23,6 +24,8 @@ class Room:
     current_humidity: float | None
     battery: float | None
     valve_duty_cycle: float | None
+    signal_strength: float | None
+    last_measurement: datetime | None
 
 
 class ApiError(Exception):
@@ -93,6 +96,20 @@ def _number(value: object) -> float | None:
     return value
 
 
+def _timestamp(value: object) -> datetime | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ApiError
+    try:
+        timestamp = datetime.fromisoformat(value)
+        if timestamp.tzinfo is None:
+            raise ApiError
+        return timestamp.astimezone(UTC)
+    except ValueError, OverflowError:
+        raise ApiError from None
+
+
 def _room(item: dict) -> Room:
     sensor = item.get("sensor")
     if sensor is None:
@@ -107,6 +124,8 @@ def _room(item: dict) -> Room:
         name=item.get("name"),
         current_temperature=_number(item.get("current_temperature")),
         current_humidity=_number(item.get("current_humidity")),
+        signal_strength=_number(sensor.get("rssi")),
+        last_measurement=_timestamp(sensor.get("timestamp")),
         battery=_number(sensor.get("batt")),
         valve_duty_cycle=power * 100 if power is not None else None,
     )
