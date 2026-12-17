@@ -5,6 +5,14 @@
         "description": "Create an API key with buildings:read access under My account on the Smart Gulvvarme website.",
         "data": {"api_key": "API key"}
       },
+      "reconfigure": {
+        "description": "Enter a key with buildings:read access to this building.",
+        "data": {"api_key": "New API key"}
+      },
+      "reauth_confirm": {
+        "description": "Smart Gulvvarme rejected the current API key. Enter a key with buildings:read access to this building.",
+        "data": {"api_key": "New API key"}
+      },
       "building": {
         "data": {"building_id": "Building"}
       }
@@ -12,6 +20,7 @@
     "error": {
       "invalid_auth": "Check the API key and its buildings:read permission.",
       "cannot_connect": "Could not retrieve buildings from Smart Gulvvarme. Try again later.",
+      "no_access": "This key cannot access the configured building. Check building access in Smart Gulvvarme.",
       "no_buildings": "This key has no buildings. Check building access in Smart Gulvvarme."
     }
   }

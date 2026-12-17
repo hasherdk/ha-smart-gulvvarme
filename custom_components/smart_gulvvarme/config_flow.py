@@ -3,7 +3,7 @@
 from typing import Any
 
 import probatio
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_API_KEY
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
@@ -24,6 +24,31 @@ class SmartGulvvarmeConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        return await self._async_key_form("user", user_input)
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self._async_key_form(
+            "reconfigure", user_input, self._get_reconfigure_entry()
+        )
+
+    async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self._async_key_form(
+            "reauth_confirm", user_input, self._get_reauth_entry()
+        )
+
+    async def _async_key_form(
+        self,
+        step_id: str,
+        user_input: dict[str, Any] | None,
+        entry: ConfigEntry | None = None,
+    ) -> ConfigFlowResult:
         errors = {}
         if user_input is not None:
             self._key = user_input[CONF_API_KEY]
@@ -35,12 +60,19 @@ class SmartGulvvarmeConfigFlow(ConfigFlow, domain=DOMAIN):
             except ApiError:
                 errors["base"] = "cannot_connect"
             else:
-                if buildings:
+                if entry is not None:
+                    if any(b.id == entry.data[CONF_BUILDING_ID] for b in buildings):
+                        return self.async_update_reload_and_abort(
+                            entry, data_updates={CONF_API_KEY: self._key}
+                        )
+                    errors["base"] = "no_access"
+                elif buildings:
                     self._names = {b.id: b.name or b.id for b in buildings}
                     return await self.async_step_building()
-                errors["base"] = "no_buildings"
+                else:
+                    errors["base"] = "no_buildings"
         return self.async_show_form(
-            step_id="user",
+            step_id=step_id,
             errors=errors,
             data_schema=probatio.Schema(
                 {
