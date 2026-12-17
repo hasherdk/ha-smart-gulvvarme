@@ -7,6 +7,7 @@ stable='(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
 latest=$(git tag --sort=v:refname | grep -Ex "$stable" | tail -1 || true)
 base=${latest:-0.0.0}
 git diff --exit-code HEAD
+git checkout --detach HEAD
 if [[ $# == 0 ]]; then
   target=0.1.0
   if [[ -n "$latest" ]]; then
@@ -32,7 +33,8 @@ else
   git checkout --detach "$ref"
 fi
 
-jq --arg v "$version" '.version = $v' "$manifest" > "$manifest.tmp"
+sed -E "s/^(  \"version\": )\"[^\"]+\"/\1\"$version\"/" "$manifest" > "$manifest.tmp"
+jq -e --arg v "$version" '.version == $v' "$manifest.tmp"
 mv "$manifest.tmp" "$manifest"
 git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
   commit -m "Release $version" -- "$manifest"

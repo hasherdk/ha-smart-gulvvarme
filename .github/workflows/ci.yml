@@ -1,5 +1,19 @@
 name: CI
 on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Tested pre-release tag (e.g. 0.1.0b1)
+        required: true
+        type: string
+      version:
+        description: Stable version (e.g. 0.1.0)
+        required: true
+        type: string
+      publish:
+        description: Publish stable release after checks pass
+        type: boolean
+        default: false
   pull_request:
   push:
     branches: [main]
@@ -81,3 +95,84 @@ jobs:
         with:
           languages: python,actions
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+
+  marketplace:
+    name: Marketplace
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    outputs:
+      changed: ${{ steps.package.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/marketplace.sh
+      - name: Rehearse first beta and stable promotion without credentials
+        run: |
+          git clone --no-tags --no-local . "$RUNNER_TEMP/rehearsal"
+          cd "$RUNNER_TEMP/rehearsal"
+          export GITHUB_OUTPUT="$RUNNER_TEMP/versions"
+          bash .github/release.sh
+          git tag 0.1.0b1 HEAD
+          git checkout --detach HEAD^
+          bash .github/release.sh 0.1.0b1 0.1.0
+          bash .github/marketplace.sh
+          test "$(git diff --name-only 0.1.0b1 HEAD)" = custom_components/smart_gulvvarme/manifest.json
+      - id: package
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          paths=(custom_components hacs.json ':(exclude)**/*.md' ':(exclude)**/*.rst')
+          if [[ "$BEFORE" == 0000000000000000000000000000000000000000 ]] ||
+             [[ -n $(git diff --name-only "$BEFORE" HEAD -- "${paths[@]}") ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    needs: [python, hassfest, audit, codeql, marketplace]
+    if: >-
+      github.repository == 'hasherdk/ha-smart-gulvvarme' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' && needs.marketplace.outputs.changed == 'true'))
+    runs-on: ubuntu-24.04
+    concurrency: marketplace-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: prepare
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            bash .github/release.sh
+          else
+            bash .github/release.sh "$CANDIDATE" "$VERSION"
+          fi
+          bash .github/marketplace.sh
+          git show --stat HEAD
+      - name: Publish GitHub release
+        if: github.event_name == 'push' || inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+          CANDIDATE: ${{ inputs.candidate }}
+        run: |
+          flags=()
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            flags+=(--prerelease --latest=false)
+          else
+            test "$(gh release view "$CANDIDATE" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft | not)')" = true
+          fi
+          # A slower run must never supersede a newer package on main.
+          gh auth setup-git
+          git fetch origin main
+          git diff --exit-code "$GITHUB_SHA" FETCH_HEAD -- custom_components hacs.json
+          git push origin "HEAD:refs/tags/$VERSION"
+          gh release create "$VERSION" --verify-tag --generate-notes "${flags[@]}"
