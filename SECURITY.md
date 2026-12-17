@@ -39,22 +39,25 @@ with a UTC cutoff just after the fixed release. Run
 and hashes, run CI and record explicit review. Remove the exception and
 regenerate the lock when the release reaches seven days.
 
-## Temporary audit exceptions for review
+## Development lock review on 17 December 2026
 
-Home Assistant 2026.12.1 requires orjson 3.13.0 in the development lock.
-On 17 December 2026 no fixed release was available and GitHub listed
-severity as unknown. CI prints all findings. Each exception ends when
-a fix is reported or at 00:00 UTC on 24 December 2026, whichever comes
-first. Review each before merging. Remove the flags and upgrade Core
-as soon as a compatible fix is available.
+The previous lock exposed four unfixed orjson 3.13.0 advisories
+([4403](https://osv.dev/vulnerability/PYSEC-2026-4403),
+[4404](https://osv.dev/vulnerability/PYSEC-2026-4404),
+[4405](https://osv.dev/vulnerability/PYSEC-2026-4405) and
+[4406](https://osv.dev/vulnerability/PYSEC-2026-4406)).
+Only homeassistant 2026.12.2 needs an early update. Its cutoff is
+2026-12-10 20:51 UTC. Remove `exclude-newer-package` and run `uv lock`
+on 17 December 2026 at 20:51 UTC, seven days after publication.
 
-The integration does not bundle orjson. Tests use synthetic responses.
-Home Assistant itself uses orjson, so exposure in a live instance
-remains possible. These exceptions cover the development audit only.
+[Core 2026.12.2](https://github.com/home-assistant/core/blob/2026.12.2/pyproject.toml)
+pins meteorjson 3.13.0 and meteorjson-orjson 0.1.0 to redirect imports.
+Core and webrtc-models still declare orjson. We exclude that distribution
+from the uv environment to keep its vulnerable binary out of development
+and CI. Metadata checks such as `uv pip check` can therefore report
+missing orjson. CI verifies the redirect and audits the full lock.
 
-| Advisory | Impact and applicability |
-| --- | --- |
-| [PYSEC-2026-4403](https://osv.dev/vulnerability/PYSEC-2026-4403) | Crafted JSON keys can substitute another field during decoding. Test inputs have controlled keys. |
-| [PYSEC-2026-4404](https://osv.dev/vulnerability/PYSEC-2026-4404) | Encoding strings followed by numbers can corrupt the heap. Tests use controlled values and no live vendor payloads. |
-| [PYSEC-2026-4405](https://osv.dev/vulnerability/PYSEC-2026-4405) | Decoding a released memory view can read freed memory. The integration does not pass released views to the decoder. |
-| [PYSEC-2026-4406](https://osv.dev/vulnerability/PYSEC-2026-4406) | Encoding nested arrays can overflow the heap. Test fixtures control array contents and nesting. |
+Revisit the exclusion on each Core upgrade and before the fork's maintenance
+ends on 31 May 2027. Remove it and the redirect check when upstream no
+longer needs this workaround. This lock does not change installed Home
+Assistant systems.

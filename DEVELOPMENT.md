@@ -36,7 +36,5 @@ uv uses Python 3.14.10. The tests load Home Assistant in a temporary
 directory, discover this checkout and exercise entry setup and unload.
 The integration uses libraries supplied by Core.
 
-The initial test lock uses Core 2026.12.1. The 2026.12.2 package clears
-the seven-day minimum age on 17 December 2026 at 20:51 UTC. Update the
-dev dependency and run `uv lock` after that time, then review the diff
-and run the checks above. See ADR 0005 for dependency policy.
+See [SECURITY.md](SECURITY.md) for the development lock's JSON dependency
+policy and [ADR 0005](docs/adr/0005-dependency-updates.md) for update rules.

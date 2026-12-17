@@ -23,6 +23,8 @@ jobs:
           version: "0.13.12"
           enable-cache: false
       - run: uv sync --locked
+      - name: Verify Core redirects orjson to meteorjson
+        run: uv run --locked python -c "import orjson, meteorjson; assert orjson is meteorjson"
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
       - run: uv run --locked mypy
@@ -52,19 +54,7 @@ jobs:
           version: "0.13.12"
           enable-cache: false
       - name: Audit locked dependencies including development tools
-        run: |
-          if uv audit --locked; then exit 0; fi
-          # Keep the full findings above. See SECURITY.md for each temporary exception.
-          if [[ $(date -u +%F) < 2026-12-24 ]]; then
-            echo "::warning::Review unfixed orjson findings before merging"
-            uv audit --locked \
-              --ignore-until-fixed PYSEC-2026-4403 \
-              --ignore-until-fixed PYSEC-2026-4404 \
-              --ignore-until-fixed PYSEC-2026-4405 \
-              --ignore-until-fixed PYSEC-2026-4406
-          else
-            exit 1
-          fi
+        run: uv audit --locked
 
   codeql:
     name: CodeQL analysis
