@@ -1,0 +1,74 @@
+# Smart Gulvvarme for Home Assistant
+
+Monitor your underfloor heating in English or Danish. **Version 0.1.0 is read-only.**
+Setup, polling, retries and key replacement use only HTTPS GET requests to
+Smart Gulvvarme, even with a key that allows writes. There are no thermostats,
+heating actions or permission probes. Keep using the vendor app for adjustments.
+
+## Install from Marketplace
+
+1. In Home Assistant 2026.12.1 or later, open **Settings → Marketplace → Add from link**.
+   Connect GitHub if prompted. Paste the following repository URL into **GitHub link**
+   and select **Add**.
+
+   ```text
+   https://github.com/hasherdk/ha-smart-gulvvarme
+   ```
+
+2. Open **Smart Gulvvarme** and check the version before installing.
+   **Before the first stable release, Marketplace may offer the default branch
+   even with pre-releases off.** Wait for a stable tag if you want stable updates.
+   For [owner verification](docs/verification.md), select the exact published beta
+   tag. A branch name or commit hash in place of the tag is a reason to stop.
+3. Select **Install** and restart Home Assistant. For later beta updates, open
+   **Settings → Devices & services → Marketplace**, find this repository's device,
+   enable its **Pre-release** entity and turn on the switch. Turning it off again
+   keeps the installed version. See [Marketplace](https://www.home-assistant.io/integrations/marketplace/)
+   and [release channels](RELEASE.md).
+
+## Connect a building
+
+1. Create a dedicated [API key](https://www.smart-gulvvarme.dk/api-docs/api-autentificering)
+   under **Min konto** on the Smart Gulvvarme website or **Indstillinger → API-nøgler**
+   in the app. Grant only `buildings:read` for the buildings you want to monitor.
+2. Open **Settings → Devices & services → Add integration → Smart Gulvvarme**
+   and enter the key. Home Assistant stores it in its configuration. Protect your
+   backups and keep keys out of logs, screenshots and issues.
+3. A single building is selected automatically. Otherwise choose a building and
+   repeat setup for each additional one. Each building can be added once.
+
+To rotate the key, choose **Reconfigure** on the building entry. If Home Assistant
+asks you to reauthenticate, follow the repair prompt. Use a key that can read the
+same building to keep your devices and history.
+
+## Read the measurements
+
+Each building updates every 60 seconds. Assign each room device to its own
+Home Assistant area. New rooms appear automatically. An absent room remains
+unavailable and can return with the same identity. Renaming a room preserves
+its entity IDs and your custom names.
+
+| Device | Enabled by default | Optional diagnostics |
+| --- | --- | --- |
+| Building | Gateway connectivity, last gateway contact | — |
+| Room | Temperature (°C), humidity (%), battery (%), valve duty cycle (%) | Signal strength (dBm), last measurement time |
+
+Open the room device, show disabled entities and enable either diagnostic in its
+entity settings. Compare the last measurement with the last gateway contact to
+spot a sensor that stopped reporting while the gateway stayed online.
+
+Valve duty cycle shows the fraction of a control period that the valve is open.
+For example, 50% means half the time. The period varies. A reading of 0% can
+occur during automatic operation. It does not imply that heating is switched off.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Key rejected | Check for a revoked key or missing `buildings:read` permission. Replace the key as described above. |
+| No buildings or missing building | Check which buildings the key can access in Smart Gulvvarme. |
+| Gateway has never connected | Check gateway power and internet. Finish setup and wait for first contact. |
+| Gateway disconnected | The cloud reports a silent gateway. Check last contact. Room values stay unavailable until communication resumes. |
+| Gateway unavailable | Home Assistant could not verify gateway status. Check internet access and the vendor service. |
+| Only room readings unavailable | The rooms request may have failed or the room may be absent. Check the app. Failed refreshes make affected entities unavailable immediately and polling retries automatically. |
+| Unknown measurement | The vendor supplied no value. Check the sensor and its last measurement. Missing values are never converted to zero. |

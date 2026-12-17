@@ -1,0 +1,196 @@
+name: CI
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Tested pre-release tag (e.g. 0.1.0b1)
+        required: true
+        type: string
+      version:
+        description: Stable version (e.g. 0.1.0)
+        required: true
+        type: string
+      publish:
+        description: Publish stable release after checks pass
+        type: boolean
+        default: false
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "27 4 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+          enable-cache: false
+      - run: uv sync --locked
+      - name: Verify Core redirects orjson to meteorjson
+        run: uv run --locked python -c "import orjson, meteorjson; assert orjson is meteorjson"
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked mypy
+      - run: uv run --locked pytest --cov=custom_components/smart_gulvvarme --cov-report=term-missing
+
+  hassfest:
+    name: Hassfest
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/github/workspace:ro" \
+            ghcr.io/home-assistant/hassfest@sha256:21979164a54e845adcc8e9683fa8c58c88e5ded5ea2d9ae47c64e92c8fa041f5
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+          enable-cache: false
+      - name: Audit locked dependencies including development tools
+        run: uv audit --locked
+
+  codeql:
+    name: CodeQL analysis
+    if: github.event_name != 'schedule'
+    permissions:
+      contents: read
+      security-events: write
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: python,actions
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+
+  marketplace:
+    name: Marketplace
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-26.04
+    outputs:
+      changed: ${{ steps.package.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/marketplace.sh
+      - name: Rehearse first beta and stable promotion without credentials
+        run: |
+          git clone --no-tags --no-local . "$RUNNER_TEMP/rehearsal"
+          cd "$RUNNER_TEMP/rehearsal"
+          export GITHUB_OUTPUT="$RUNNER_TEMP/versions"
+          bash .github/release.sh
+          git tag 0.1.0b1 HEAD
+          git checkout --detach HEAD^
+          component=custom_components/smart_gulvvarme
+          echo "Notes" > "$component/notes.md"
+          echo "Guide" > "$component/guide.rst"
+          git add "$component"
+          git -c user.name=test -c user.email=test@example.com commit -m "Documentation only"
+          source .github/package-paths.sh
+          git diff --exit-code 0.1.0b1^ HEAD -- "${package_paths[@]}"
+          bash .github/release.sh 0.1.0b1 0.1.0
+          bash .github/marketplace.sh
+          test "$(git diff --name-only 0.1.0b1 HEAD)" = custom_components/smart_gulvvarme/manifest.json
+      - id: package
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          source .github/package-paths.sh
+          if [[ "$BEFORE" == 0000000000000000000000000000000000000000 ]] ||
+             [[ -n $(git diff --name-only "$BEFORE" HEAD -- "${package_paths[@]}") ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  dry-run:
+    needs: [python, hassfest, audit, codeql, marketplace]
+    if: >-
+      github.repository == 'hasherdk/ha-smart-gulvvarme' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && !inputs.publish
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate stable release without publishing
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          bash .github/release.sh "$CANDIDATE" "$VERSION"
+          bash .github/marketplace.sh
+          git show --stat HEAD
+
+  release:
+    needs: [python, hassfest, audit, codeql, marketplace]
+    if: >-
+      github.repository == 'hasherdk/ha-smart-gulvvarme' && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+       (github.event_name == 'push' && needs.marketplace.outputs.changed == 'true'))
+    runs-on: ubuntu-26.04
+    concurrency: marketplace-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: prepare
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            bash .github/release.sh
+          else
+            bash .github/release.sh "$CANDIDATE" "$VERSION"
+          fi
+          bash .github/marketplace.sh
+          git show --stat HEAD
+      - name: Publish GitHub release
+        if: github.event_name == 'push' || inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+          CANDIDATE: ${{ inputs.candidate }}
+        run: |
+          flags=()
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            flags+=(--prerelease --latest=false)
+          else
+            test "$(gh release view "$CANDIDATE" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft | not)')" = true
+          fi
+          # A slower run must never supersede a newer package on main.
+          gh auth setup-git
+          git fetch origin main
+          source .github/package-paths.sh
+          git diff --exit-code "$GITHUB_SHA" FETCH_HEAD -- "${package_paths[@]}"
+          git push origin "HEAD:refs/tags/$VERSION"
+          gh release create "$VERSION" --verify-tag --generate-notes "${flags[@]}"
