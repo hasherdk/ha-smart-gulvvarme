@@ -6,7 +6,10 @@ from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, Config
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from .helpers import BUILDINGS, HOME, KEY
+from homeassistant.helpers import entity_registry
+from yarl import URL
+
+from .helpers import BUILDING, BUILDINGS, HOME, KEY, KITCHEN, ROOMS, advance
 
 NEW_KEY = "synthetic-replacement"
 
@@ -14,6 +17,8 @@ NEW_KEY = "synthetic-replacement"
 @pytest.fixture
 async def configured(hass: HomeAssistant, api: aioresponses) -> ConfigEntry:
     api.get(BUILDINGS, payload=[HOME, {"id": "house-b"}])
+    api.get(BUILDING, payload=HOME, repeat=True)
+    api.get(ROOMS, payload=[KITCHEN])
     flow = hass.config_entries.flow
     result = await flow.async_init(
         "smart_gulvvarme", context={"source": SOURCE_USER}, data={"api_key": KEY}
@@ -33,6 +38,7 @@ async def test_rotation(
     )
     assert result["step_id"] == "reconfigure"
     api.get(BUILDINGS, payload=[{"id": "house-b"}, HOME])
+    api.get(ROOMS, payload=[KITCHEN])
     result = await flow.async_configure(result["flow_id"], {"api_key": NEW_KEY})
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
@@ -89,3 +95,44 @@ async def test_key_replacement_translations(
     for step in ("reconfigure", "reauth_confirm"):
         assert strings[f"{prefix}step.{step}.data.api_key"] == label
     assert strings[prefix + "error.no_access"]
+
+
+async def test_recover_revoked_key(
+    hass: HomeAssistant,
+    api: aioresponses,
+    configured: ConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    registry = entity_registry.async_get(hass)
+    entity_id = "sensor.smart_gulvvarme_kitchen_temperature"
+    original = registry.async_get(entity_id)
+    assert original and original.device_id
+    flow = hass.config_entries.flow
+    api.get(ROOMS, exception=TimeoutError(KEY))
+    await advance(hass, 62)
+    assert not flow.async_progress_by_handler(configured.domain)
+
+    api.get(ROOMS, status=403, body=KEY)
+    await advance(hass, 125)
+    [prompt] = flow.async_progress_by_handler(configured.domain)
+    assert prompt["step_id"] == "reauth_confirm"
+    assert KEY not in str(prompt)
+    api.get(BUILDINGS, payload=[HOME])
+    api.get(ROOMS, payload=[{**KITCHEN, "current_temperature": 22.7}])
+    result = await flow.async_configure(prompt["flow_id"], {"api_key": NEW_KEY})
+    assert result["reason"] == "reauth_successful"
+    await hass.async_block_till_done()
+    for url in (BUILDINGS, ROOMS):
+        assert (
+            api.requests["GET", URL(url)][-1].kwargs["headers"]["x-api-key"] == NEW_KEY
+        )
+    current = registry.async_get(entity_id)
+    assert (
+        current
+        and current.id == original.id
+        and current.device_id == original.device_id
+    )
+    state = hass.states.get(entity_id)
+    assert state and state.state == "22.7"
+    assert KEY not in caplog.text
+    assert NEW_KEY not in caplog.text
