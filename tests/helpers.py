@@ -1,5 +1,10 @@
 """Synthetic vendor data for the simulated service."""
 
+import asyncio
+from unittest.mock import patch
+
+from homeassistant.core import HomeAssistant
+
 BUILDINGS = "https://api.smart-gulvvarme.dk/v1/buildings"
 KEY = "synthetic-read-key"
 HOME = {
@@ -11,3 +16,12 @@ HOME = {
 BUILDING = f"{BUILDINGS}/house-a"
 ROOMS = f"{BUILDING}/rooms"
 KITCHEN = {"id": "room-a", "name": "Kitchen", "current_temperature": 21.4}
+
+
+async def advance(hass: HomeAssistant, seconds: int) -> None:
+    """Run timers due at an offset from real time, then restore the clock."""
+    now = hass.loop.time
+    with patch.object(hass.loop, "time", lambda: now() + seconds):
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        await hass.async_block_till_done()
