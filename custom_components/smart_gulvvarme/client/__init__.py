@@ -1,12 +1,16 @@
-"""Read-only Smart Gulvvarme API."""
+"""Smart Gulvvarme API."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from urllib.parse import quote
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
+MIN_TARGET = 7
+MAX_TARGET = 35
+HVAC_MODES = ("heat", "off")
+PRESETS = ("none", "low", "medium", "high")
 BUILDINGS = "https://api.smart-gulvvarme.dk/v1/buildings"
 
 
@@ -29,10 +33,17 @@ class Room:
     name: str | None
     current_temperature: float | None
     current_humidity: float | None
+    sensor_id: str | None
     battery: float | None
     valve_duty_cycle: float | None
     signal_strength: float | None
     last_measurement: datetime | None
+    target_temperature: float | None
+    hvac_mode: str | None
+    preset_mode: str | None
+    preset_modes: tuple[str, ...]
+    hvac_modes: tuple[str, ...]
+    hvac_action: str | None
 
 
 class ApiError(Exception):
@@ -43,6 +54,30 @@ class AuthenticationError(ApiError):
     """Missing or insufficient credentials."""
 
 
+@dataclass(frozen=True, kw_only=True)
+class RoomUpdate:
+    target_temperature: float | None = None
+    hvac_mode: str | None = None
+    preset_mode: str | None = None
+
+    def changes_for(self, room: Room) -> dict[str, float | str]:
+        changes: dict[str, float | str] = {}
+        if self.target_temperature is not None:
+            _target(self.target_temperature)
+            changes["target_temperature"] = self.target_temperature
+        if self.hvac_mode is not None:
+            if self.hvac_mode not in room.hvac_modes:
+                raise ApiError
+            changes["hvac_mode"] = self.hvac_mode
+        if self.preset_mode is not None:
+            if self.preset_mode not in room.preset_modes:
+                raise ApiError
+            changes["preset_mode"] = self.preset_mode
+        if not changes:
+            raise ApiError
+        return changes
+
+
 class SmartGulvvarmeClient:
     def __init__(self, session: ClientSession, api_key: str) -> None:
         self._session = session
@@ -50,7 +85,7 @@ class SmartGulvvarmeClient:
 
     async def buildings(self) -> list[Building]:
         """Discover buildings visible to the key."""
-        data = await self._get(BUILDINGS)
+        data = await self._request("GET", BUILDINGS)
         return [
             Building(
                 item["id"],
@@ -61,7 +96,7 @@ class SmartGulvvarmeClient:
         ]
 
     async def gateway(self, building_id: str) -> Gateway:
-        data = await self._get(f"{BUILDINGS}/{quote(building_id, safe='')}")
+        data = await self._request("GET", f"{BUILDINGS}/{quote(building_id, safe='')}")
         [item] = _records([data])
         available = item.get("available")
         if item["id"] != building_id or (
@@ -71,13 +106,35 @@ class SmartGulvvarmeClient:
         return Gateway(available, _timestamp(item.get("last_seen")))
 
     async def rooms(self, building_id: str) -> list[Room]:
-        data = await self._get(f"{BUILDINGS}/{quote(building_id, safe='')}/rooms")
+        data = await self._request(
+            "GET", f"{BUILDINGS}/{quote(building_id, safe='')}/rooms"
+        )
         return [_room(item) for item in _records(data)]
 
-    async def _get(self, url: str) -> object:
+    async def update_room(
+        self,
+        building_id: str,
+        room: Room,
+        update: RoomUpdate,
+    ) -> Room:
+        changes = update.changes_for(room)
+        url = (
+            f"{BUILDINGS}/{quote(building_id, safe='')}/rooms/{quote(room.id, safe='')}"
+        )
+        result = await self._request("PATCH", url, changes)
+        [item] = _records([result])
+        if item["id"] != room.id or any(item.get(field) is None for field in changes):
+            raise ApiError
+        return _confirmed_room(room, item)
+
+    async def _request(
+        self, method: str, url: str, changes: dict | None = None
+    ) -> object:
         try:
-            async with self._session.get(
+            async with self._session.request(
+                method,
                 url,
+                json=changes,
                 headers={"x-api-key": self._api_key},
                 allow_redirects=False,
                 timeout=ClientTimeout(total=15),
@@ -134,22 +191,94 @@ def _timestamp(value: object) -> datetime | None:
         raise ApiError from None
 
 
+def _target(value: object) -> float | None:
+    target = _number(value)
+    if target is not None and not MIN_TARGET <= target <= MAX_TARGET:
+        raise ApiError
+    return target
+
+
 def _room(item: dict) -> Room:
     sensor = item.get("sensor")
     if sensor is None:
         sensor = {}
     else:
         _records([sensor])
+    sensor_id = sensor.get("id", item.get("sensor_id"))
+    if sensor_id is not None and not isinstance(sensor_id, str):
+        raise ApiError
     power = _number(item.get("power"))
     if power is not None and not 0 <= power <= 1:
         raise ApiError
+    preset = item.get("preset_mode")
+    presets = item.get("preset_modes", [])
+    if preset is not None and preset not in PRESETS:
+        raise ApiError
+    if not isinstance(presets, list) or any(value not in PRESETS for value in presets):
+        raise ApiError
+    modes = item.get("hvac_modes", [])
+    if not isinstance(modes, list) or any(value not in HVAC_MODES for value in modes):
+        raise ApiError
+    mode, action = item.get("hvac_mode"), item.get("hvac_action")
+    target = _target(item.get("target_temperature"))
+    if mode not in (None, *HVAC_MODES) or action not in (
+        None,
+        "idle",
+        "heating",
+        "off",
+    ):
+        raise ApiError
     return Room(
+        target_temperature=target,
+        preset_mode=preset,
+        preset_modes=tuple(presets),
+        hvac_mode=mode,
+        hvac_modes=tuple(modes),
+        hvac_action=action,
         id=item["id"],
         name=item.get("name"),
         current_temperature=_number(item.get("current_temperature")),
         current_humidity=_number(item.get("current_humidity")),
+        sensor_id=sensor_id,
         signal_strength=_number(sensor.get("rssi")),
         last_measurement=_timestamp(sensor.get("timestamp")),
         battery=_number(sensor.get("batt")),
         valve_duty_cycle=power * 100 if power is not None else None,
     )
+
+
+def _confirmed_room(previous: Room, item: dict) -> Room:
+    """Apply only fields present in a validated PATCH response, including nulls."""
+    confirmed = _room(item)
+    preserved = {
+        field: getattr(previous, field)
+        for field in (
+            "name",
+            "current_temperature",
+            "current_humidity",
+            "target_temperature",
+            "hvac_mode",
+            "hvac_modes",
+            "hvac_action",
+            "preset_mode",
+            "preset_modes",
+        )
+        if field not in item
+    }
+    if "power" not in item:
+        preserved["valve_duty_cycle"] = previous.valve_duty_cycle
+
+    sensor = item.get("sensor", {})
+    if "sensor" not in item and "sensor_id" not in item:
+        preserved["sensor_id"] = previous.sensor_id
+    if (
+        sensor is not None
+        and preserved.get("sensor_id", confirmed.sensor_id) == previous.sensor_id
+    ):
+        if "batt" not in sensor:
+            preserved["battery"] = previous.battery
+        if "rssi" not in sensor:
+            preserved["signal_strength"] = previous.signal_strength
+        if "timestamp" not in sensor:
+            preserved["last_measurement"] = previous.last_measurement
+    return replace(confirmed, **preserved)

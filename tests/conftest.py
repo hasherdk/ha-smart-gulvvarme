@@ -36,17 +36,24 @@ async def hass(tmp_path: Path) -> AsyncIterator[HomeAssistant]:
 
 
 @pytest.fixture
-async def api() -> AsyncIterator[aioresponses]:
-    """Model write-capable credentials and fail on any attempted write."""
+async def write_api() -> AsyncIterator[aioresponses]:
+    """Simulate service responses for explicit control tests."""
     # aioresponses does not supply the stream writer required by aiohttp.
     response = partial(ClientResponse, stream_writer=Mock(output_size=0))
     with patch("aioresponses.core.ClientResponse", response), aioresponses() as service:
-        # A real key is opaque. Accept room updates even during key rotation
-        # so a successful, silently ignored write also fails the test below.
-        service.patch(
-            re.compile(rf"^{re.escape(BUILDINGS)}/[^/]+/rooms/[^/]+$"),
-            payload=KITCHEN,
-            repeat=True,
-        )
         yield service
-        assert all(method == "GET" for method, url in service.requests)
+
+
+@pytest.fixture
+async def api(write_api: aioresponses) -> AsyncIterator[aioresponses]:
+    """Fail on any attempted write outside control tests."""
+    service = write_api
+    # A real key is opaque. Accept room updates even during key rotation
+    # so a successful, silently ignored write also fails the test below.
+    service.patch(
+        re.compile(rf"^{re.escape(BUILDINGS)}/[^/]+/rooms/[^/]+$"),
+        payload=KITCHEN,
+        repeat=True,
+    )
+    yield service
+    assert all(method == "GET" for method, url in service.requests)

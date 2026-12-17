@@ -1,9 +1,9 @@
 # Smart Gulvvarme for Home Assistant
 
-Monitor your underfloor heating in English or Danish. **Version 0.1.0 is read-only.**
-Setup, polling, retries and key replacement use only HTTPS GET requests to
-Smart Gulvvarme, even with a key that allows writes. There are no thermostats,
-heating actions or permission probes. Keep using the vendor app for adjustments.
+Monitor your underfloor heating in English or Danish. Version 0.1.0 is
+read-only. Starting with 0.2.0, you can also enable thermostats per building.
+New and upgraded installations start in monitoring mode. Setup, polling and key
+replacement use only HTTPS GET requests, even with a write-capable key.
 
 ## Install from Marketplace
 
@@ -18,7 +18,7 @@ heating actions or permission probes. Keep using the vendor app for adjustments.
 2. Open **Smart Gulvvarme** and check the version before installing.
    **Before the first stable release, Marketplace may offer the default branch
    even with pre-releases off.** Wait for a stable tag if you want stable updates.
-   For [owner verification](docs/verification.md), select the exact published beta
+   For [0.1.0 verification](docs/verification.md), select the exact published beta
    tag. A branch name or commit hash in place of the tag is a reason to stop.
 3. Select **Install** and restart Home Assistant. For later beta updates, open
    **Settings → Devices & services → Marketplace**, find this repository's device,
@@ -61,10 +61,33 @@ Valve duty cycle shows the fraction of a control period that the valve is open.
 For example, 50% means half the time. The period varies. A reading of 0% can
 occur during automatic operation. It does not imply that heating is switched off.
 
+## Enable room control (0.2.0)
+
+1. Use **Reconfigure** to supply a key with both `buildings:read` and
+   `buildings:write` for the building. Replacing a key preserves the control setting.
+2. On the building entry, choose **Configure → Enable room control** and save.
+   Each room gets a thermostat showing current and target temperatures, humidity
+   and heating activity. Turning the option off returns to monitoring and leaves
+   existing room settings in effect.
+
+Use a thermostat card or standard Home Assistant climate actions.
+
+| Action | Effect |
+| --- | --- |
+| Set temperature | Choose 7–35 °C. Changing only the target leaves an off room off. |
+| Off | Stop heating with a manual valve duty cycle of 0%. |
+| Heat | Restore automatic operation and clear any manual override. **Heating can resume immediately.** |
+| Set preset | Choose None, Low, Medium or High for floor comfort. None heats only when the room needs it. |
+
+Smart Gulvvarme confirms changes and manages heating. Activity can take time
+to change. Later edits in the app appear on refresh. Home Assistant never
+tests permission by sending a command or retries a failed command automatically.
+
 ## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
+| Change denied | Check `buildings:write` for the building. A read-only key can still monitor it. |
 | Key rejected | Check for a revoked key or missing `buildings:read` permission. Replace the key as described above. |
 | No buildings or missing building | Check which buildings the key can access in Smart Gulvvarme. |
 | Gateway has never connected | Check gateway power and internet. Finish setup and wait for first contact. |
