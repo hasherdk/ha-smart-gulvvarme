@@ -17,6 +17,9 @@
         "data": {"building_id": "Bygning"}
       }
     },
+    "abort": {
+      "already_configured": "Denne bygning er allerede konfigureret."
+    },
     "error": {
       "invalid_auth": "Kontrollér API-nøglen, og at den har adgangen buildings:read.",
       "cannot_connect": "Kunne ikke hente bygninger fra Smart Gulvvarme. Prøv igen senere.",
