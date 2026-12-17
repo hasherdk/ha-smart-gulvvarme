@@ -10,7 +10,7 @@ from custom_components.smart_gulvvarme.client import (
     SmartGulvvarmeClient,
 )
 
-from .helpers import BUILDINGS, HOME, KEY
+from .helpers import BUILDINGS, HOME, KEY, KITCHEN, ROOMS
 
 
 async def test_discovery(api: aioresponses) -> None:
@@ -59,3 +59,36 @@ async def test_failure_is_safe_and_recoverable(api: aioresponses, reply: dict) -
         assert KEY not in str(error.value)
         assert await client.buildings() == []
     assert len(api.requests) == 1
+
+
+async def test_room_temperatures(api: aioresponses) -> None:
+    api.get(
+        ROOMS,
+        payload=[KITCHEN, {"id": "room-b"}, {"id": "room-c", "current_temperature": 0}],
+    )
+    async with ClientSession() as session:
+        rooms = await SmartGulvvarmeClient(session, KEY).rooms("house-a")
+    assert [(r.id, r.name, r.current_temperature) for r in rooms] == [
+        ("room-a", "Kitchen", 21.4),
+        ("room-b", None, None),
+        ("room-c", None, 0),
+    ]
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {},
+        [None],
+        [{"id": 1}],
+        [{"id": "a", "name": 2}],
+        [{"id": "a", "current_temperature": True}],
+        [{"id": "a", "current_temperature": "22"}],
+        [{"id": "a"}, {"id": "a"}],
+    ],
+)
+async def test_invalid_rooms(api: aioresponses, data: object) -> None:
+    api.get(ROOMS, payload=data)
+    async with ClientSession() as session:
+        with pytest.raises(ApiError):
+            await SmartGulvvarmeClient(session, KEY).rooms("house-a")
