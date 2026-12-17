@@ -30,6 +30,10 @@
       "no_buildings": "Nøglen giver ikke adgang til nogen bygninger. Kontrollér adgangen i Smart Gulvvarme."
     }
   },
+  "exceptions": {
+    "write_denied": {"message": "Smart Gulvvarme afviste ændringen. Kontrollér API-nøglen og rettigheden buildings:write."},
+    "write_failed": {"message": "Smart Gulvvarme kunne ikke bekræfte ændringen. Kontrollér rummets indstillinger, før du prøver igen."}
+  },
   "entity": {
     "binary_sensor": {
       "gateway": {"name": "Gateway"}

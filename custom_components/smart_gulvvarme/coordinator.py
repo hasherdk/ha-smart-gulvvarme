@@ -1,5 +1,6 @@
 """Refresh a building's rooms together."""
 
+import asyncio
 import logging
 from collections.abc import Awaitable
 from datetime import timedelta
@@ -7,7 +8,7 @@ from datetime import timedelta
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_API_KEY
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -38,6 +39,7 @@ class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
         )
         self.building_id: str = entry.data[CONF_BUILDING_ID]
         self._room_prefix = f"{self.building_id}:"
+        self._room_lock = asyncio.Lock()
         self.gateway: Gateway
         self.building_name = entry.title
         self.client = SmartGulvvarmeClient(
@@ -56,6 +58,35 @@ class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
         )
 
     async def _async_update_data(self) -> dict[str, Room]:
+        async with self._room_lock:
+            return await self._refresh_building()
+
+    async def async_update_room(
+        self, room_id: str, *, target_temperature: float
+    ) -> None:
+        """Serialize writes with polls without postponing the next scheduled read."""
+        async with self._room_lock:
+            try:
+                if (
+                    not self.last_update_success
+                    or self.gateway.available is not True
+                    or room_id not in self.data
+                ):
+                    raise ApiError
+                room = await self.client.update_room(
+                    self.building_id, room_id, target_temperature=target_temperature
+                )
+            except ApiError as err:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="write_denied"
+                    if isinstance(err, AuthenticationError)
+                    else "write_failed",
+                ) from None
+            self.data[room_id] = room
+            self.async_update_listeners()
+
+    async def _refresh_building(self) -> dict[str, Room]:
         gateway = await _fetch(self.client.gateway(self.building_id))
         rooms = await _fetch(self.client.rooms(self.building_id))
 

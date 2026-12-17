@@ -1,4 +1,4 @@
-"""Read-only Smart Gulvvarme API."""
+"""Smart Gulvvarme API."""
 
 import math
 from dataclasses import dataclass
@@ -33,6 +33,9 @@ class Room:
     valve_duty_cycle: float | None
     signal_strength: float | None
     last_measurement: datetime | None
+    target_temperature: float | None
+    hvac_mode: str | None
+    hvac_action: str | None
 
 
 class ApiError(Exception):
@@ -50,7 +53,7 @@ class SmartGulvvarmeClient:
 
     async def buildings(self) -> list[Building]:
         """Discover buildings visible to the key."""
-        data = await self._get(BUILDINGS)
+        data = await self._request("GET", BUILDINGS)
         return [
             Building(
                 item["id"],
@@ -61,7 +64,7 @@ class SmartGulvvarmeClient:
         ]
 
     async def gateway(self, building_id: str) -> Gateway:
-        data = await self._get(f"{BUILDINGS}/{quote(building_id, safe='')}")
+        data = await self._request("GET", f"{BUILDINGS}/{quote(building_id, safe='')}")
         [item] = _records([data])
         available = item.get("available")
         if item["id"] != building_id or (
@@ -71,13 +74,35 @@ class SmartGulvvarmeClient:
         return Gateway(available, _timestamp(item.get("last_seen")))
 
     async def rooms(self, building_id: str) -> list[Room]:
-        data = await self._get(f"{BUILDINGS}/{quote(building_id, safe='')}/rooms")
+        data = await self._request(
+            "GET", f"{BUILDINGS}/{quote(building_id, safe='')}/rooms"
+        )
         return [_room(item) for item in _records(data)]
 
-    async def _get(self, url: str) -> object:
+    async def update_room(
+        self, building_id: str, room_id: str, *, target_temperature: float
+    ) -> Room:
+        if _number(target_temperature) is None or not 7 <= target_temperature <= 35:
+            raise ApiError
+        url = (
+            f"{BUILDINGS}/{quote(building_id, safe='')}/rooms/{quote(room_id, safe='')}"
+        )
+        result = await self._request(
+            "PATCH", url, {"target_temperature": target_temperature}
+        )
+        [item] = _records([result])
+        if item["id"] != room_id or item.get("target_temperature") is None:
+            raise ApiError
+        return _room(item)
+
+    async def _request(
+        self, method: str, url: str, changes: dict | None = None
+    ) -> object:
         try:
-            async with self._session.get(
+            async with self._session.request(
+                method,
                 url,
+                json=changes,
                 headers={"x-api-key": self._api_key},
                 allow_redirects=False,
                 timeout=ClientTimeout(total=15),
@@ -143,7 +168,21 @@ def _room(item: dict) -> Room:
     power = _number(item.get("power"))
     if power is not None and not 0 <= power <= 1:
         raise ApiError
+    mode, action = item.get("hvac_mode"), item.get("hvac_action")
+    target = _number(item.get("target_temperature"))
+    if mode not in (None, "heat", "off") or action not in (
+        None,
+        "idle",
+        "heating",
+        "off",
+    ):
+        raise ApiError
+    if target is not None and not 7 <= target <= 35:
+        raise ApiError
     return Room(
+        target_temperature=target,
+        hvac_mode=mode,
+        hvac_action=action,
         id=item["id"],
         name=item.get("name"),
         current_temperature=_number(item.get("current_temperature")),

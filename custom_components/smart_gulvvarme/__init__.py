@@ -7,7 +7,7 @@ from homeassistant.helpers.device_registry import DeviceEntry
 
 from .coordinator import BuildingCoordinator, BuildingEntry
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.CLIMATE]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: BuildingEntry) -> bool:

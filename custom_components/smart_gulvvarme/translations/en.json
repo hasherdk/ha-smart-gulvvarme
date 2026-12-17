@@ -30,6 +30,10 @@
       "no_buildings": "This key has no buildings. Check building access in Smart Gulvvarme."
     }
   },
+  "exceptions": {
+    "write_denied": {"message": "Smart Gulvvarme denied the change. Check the API key and its buildings:write permission."},
+    "write_failed": {"message": "Smart Gulvvarme could not confirm the change. Check the room settings before trying again."}
+  },
   "entity": {
     "binary_sensor": {
       "gateway": {"name": "Gateway"}

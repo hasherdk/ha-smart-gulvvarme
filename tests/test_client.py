@@ -133,3 +133,12 @@ async def test_invalid_gateway(api: aioresponses, metadata: dict) -> None:
     async with ClientSession() as session:
         with pytest.raises(ApiError):
             await SmartGulvvarmeClient(session, KEY).gateway("house-a")
+
+
+@pytest.mark.parametrize("target", [6.9, 35.1, float("nan"), False])
+async def test_invalid_target(api: aioresponses, target: float) -> None:
+    async with ClientSession() as session:
+        with pytest.raises(ApiError):
+            await SmartGulvvarmeClient(session, KEY).update_room(
+                "house-a", "room-a", target_temperature=target
+            )

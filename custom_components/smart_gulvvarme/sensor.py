@@ -17,13 +17,12 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .client import Room
 from .coordinator import BuildingCoordinator, BuildingEntry
 from .gateway import GatewayEntity
+from .room import RoomEntity, async_discover_rooms
 
 PARALLEL_UPDATES = 0
 
@@ -89,38 +88,19 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     async_add_entities([LastGatewayContact(coordinator)])
-    devices = dr.async_get(hass)
-    known: set[str] = set()
 
     @callback
-    def discover_rooms() -> None:
-        new_rooms = []
-        for room in coordinator.data.values():
-            identifier = coordinator.room_identifier(room.id)
-            device = devices.async_get_device_by_identifier(identifier, entry.entry_id)
-            if room.id not in known or device is None:
-                new_rooms.append(room)
-                known.add(room.id)
-            elif device.name != (name := _room_name(room)):
-                devices.async_update_device(device.id, name=name)
+    def add_rooms(rooms: list[Room]) -> None:
+        async_add_entities(
+            RoomSensor(coordinator, room, description)
+            for room in rooms
+            for description in ROOM_SENSORS
+        )
 
-        if new_rooms:
-            async_add_entities(
-                RoomSensor(coordinator, room, description)
-                for room in new_rooms
-                for description in ROOM_SENSORS
-            )
-
-    discover_rooms()
-    entry.async_on_unload(coordinator.async_add_listener(discover_rooms))
+    async_discover_rooms(hass, entry, add_rooms)
 
 
-def _room_name(room: Room) -> str:
-    return f"Smart Gulvvarme {room.name or room.id}"
-
-
-class RoomSensor(CoordinatorEntity[BuildingCoordinator], SensorEntity):
-    _attr_has_entity_name = True
+class RoomSensor(RoomEntity, SensorEntity):
     entity_description: RoomSensorDescription
 
     def __init__(
@@ -130,26 +110,11 @@ class RoomSensor(CoordinatorEntity[BuildingCoordinator], SensorEntity):
         description: RoomSensorDescription,
     ) -> None:
         self.entity_description = description
-        super().__init__(coordinator)
-        self.room_id = room.id
-        identifier = coordinator.room_identifier(room.id)
-        self._attr_unique_id = f"{identifier[1]}:{description.key}"
-        self._attr_device_info = dr.DeviceInfo(
-            identifiers={identifier},
-            name=_room_name(room),
-        )
-
-    @property
-    def available(self) -> bool:
-        return (
-            super().available
-            and self.coordinator.gateway.available is True
-            and self.room_id in self.coordinator.data
-        )
+        super().__init__(coordinator, room, description.key)
 
     @property
     def native_value(self) -> float | datetime | None:
-        return self.entity_description.value(self.coordinator.data[self.room_id])
+        return self.entity_description.value(self.room)
 
 
 class LastGatewayContact(GatewayEntity, SensorEntity):
