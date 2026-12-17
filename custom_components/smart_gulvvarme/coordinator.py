@@ -1,6 +1,7 @@
 """Refresh a building's rooms together."""
 
 import logging
+from collections.abc import Awaitable
 from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
@@ -16,6 +17,16 @@ from .const import CONF_BUILDING_ID, DOMAIN
 type BuildingEntry = ConfigEntry[BuildingCoordinator]
 
 
+async def _fetch[T](request: Awaitable[T]) -> T | None:
+    """Trigger reauthentication for rejected keys and isolate other request failures."""
+    try:
+        return await request
+    except AuthenticationError:
+        raise ConfigEntryAuthFailed from None
+    except ApiError:
+        return None
+
+
 class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
     def __init__(self, hass: HomeAssistant, entry: BuildingEntry) -> None:
         super().__init__(
@@ -26,30 +37,31 @@ class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
             update_interval=timedelta(seconds=60),
         )
         self.building_id: str = entry.data[CONF_BUILDING_ID]
+        self._room_prefix = f"{self.building_id}:"
         self.gateway: Gateway
         self.building_name = entry.title
         self.client = SmartGulvvarmeClient(
             async_get_clientsession(hass), entry.data[CONF_API_KEY]
         )
 
-    async def _async_update_data(self) -> dict[str, Room]:
-        try:
-            gateway = await self.client.gateway(self.building_id)
-        except AuthenticationError:
-            raise ConfigEntryAuthFailed from None
-        except ApiError:
-            gateway = None
+    def room_identifier(self, room_id: str) -> tuple[str, str]:
+        return DOMAIN, self._room_prefix + room_id
 
-        try:
-            rooms = await self.client.rooms(self.building_id)
-        except AuthenticationError:
-            raise ConfigEntryAuthFailed from None
-        except ApiError:
-            # Keep valid gateway data visible even if room readings fail.
-            rooms = None
+    def is_missing_room(self, identifier: tuple[str, str]) -> bool:
+        domain, value = identifier
+        return (
+            domain == DOMAIN
+            and value.startswith(self._room_prefix)
+            and value.removeprefix(self._room_prefix) not in self.data
+        )
+
+    async def _async_update_data(self) -> dict[str, Room]:
+        gateway = await _fetch(self.client.gateway(self.building_id))
+        rooms = await _fetch(self.client.rooms(self.building_id))
 
         if gateway is None:
             raise UpdateFailed("Unable to refresh gateway status")
+        # Keep valid gateway data visible even if room readings fail.
         self.gateway = gateway
         self.rooms_available = rooms is not None
         return {room.id: room for room in rooms or []}

@@ -1,7 +1,8 @@
 """Room discovery and registry continuity."""
 
+import pytest
 from aioresponses import aioresponses
-from homeassistant.config_entries import SOURCE_USER
+from homeassistant.config_entries import SOURCE_USER, ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -13,7 +14,8 @@ from .helpers import BUILDING, BUILDINGS, HOME, KEY, KITCHEN, ROOMS, advance
 OFFICE = {"id": "room-b", "name": "Office", "current_temperature": 19.5}
 
 
-async def test_room_discovery(hass: HomeAssistant, api: aioresponses) -> None:
+@pytest.fixture
+async def entry(hass: HomeAssistant, api: aioresponses) -> ConfigEntry:
     api.get(BUILDINGS, payload=[HOME])
     api.get(BUILDING, payload=HOME, repeat=True)
     api.get(ROOMS, payload=[KITCHEN])
@@ -21,7 +23,13 @@ async def test_room_discovery(hass: HomeAssistant, api: aioresponses) -> None:
         "smart_gulvvarme", context={"source": SOURCE_USER}, data={"api_key": KEY}
     )
     await hass.async_block_till_done()
-    entry_id = result["result"].entry_id
+    return result["result"]
+
+
+async def test_room_discovery(
+    hass: HomeAssistant, api: aioresponses, entry: ConfigEntry
+) -> None:
+    entry_id = entry.entry_id
     registry = er.async_get(hass)
 
     def temperatures() -> list[str]:
@@ -76,16 +84,8 @@ async def test_room_discovery(hass: HomeAssistant, api: aioresponses) -> None:
 
 
 async def test_user_can_remove_missing_room(
-    hass: HomeAssistant, api: aioresponses
+    hass: HomeAssistant, api: aioresponses, entry: ConfigEntry
 ) -> None:
-    api.get(BUILDINGS, payload=[HOME])
-    api.get(BUILDING, payload=HOME, repeat=True)
-    api.get(ROOMS, payload=[KITCHEN])
-    result = await hass.config_entries.flow.async_init(
-        "smart_gulvvarme", context={"source": SOURCE_USER}, data={"api_key": KEY}
-    )
-    await hass.async_block_till_done()
-    entry = result["result"]
     assert entry.supports_remove_device
     device = next(
         device
