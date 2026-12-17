@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .client import Room
+from .const import CONF_ENABLE_CONTROL
 from .coordinator import BuildingEntry
 from .room import RoomEntity, async_discover_rooms
 
@@ -24,7 +25,7 @@ async def async_setup_entry(
     entry: BuildingEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    if not entry.options.get("enable_control", False):
+    if entry.options.get(CONF_ENABLE_CONTROL) is not True:
         return
 
     @callback

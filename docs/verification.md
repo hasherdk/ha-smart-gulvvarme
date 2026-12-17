@@ -1,10 +1,9 @@
 # Owner verification for 0.1.0
 
-**Pending. Stable publication is blocked.** Simulated tests cannot confirm a
-live Marketplace install, real gateway and room readings or the app's comfort
-labels. The maintainer must supply a reviewed, passing beta tag and its full
-commit SHA from [GitHub releases](https://github.com/hasherdk/ha-smart-gulvvarme/releases).
-Use the same candidate throughout. If it changes, repeat the checks.
+The owner completed read-only monitoring verification on 0.1.0b1.
+See [the results in #14](https://github.com/hasherdk/ha-smart-gulvvarme/issues/14)
+for observations and limitations. The checklist below documents that test.
+The owner later confirmed all four comfort mappings, including Medium.
 
 1. Follow the [installation and setup guide](../README.md) with a new key limited
    to `buildings:read`. Confirm the installed version after restart. Stop if the

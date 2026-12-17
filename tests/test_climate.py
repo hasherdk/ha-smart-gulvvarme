@@ -1,9 +1,10 @@
 """Climate actions against the simulated Smart Gulvvarme service."""
 
+import asyncio
 from types import MappingProxyType
 
 import pytest
-from aioresponses import aioresponses
+from aioresponses import CallbackResult, aioresponses
 from homeassistant.config_entries import SOURCE_USER, ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -113,3 +114,76 @@ async def test_out_of_range(
     with pytest.raises(ServiceValidationError):
         await set_target(hass, value)
     assert ("PATCH", URL(ROOM_URL)) not in write_api.requests
+
+
+async def test_disable_discards_waiting_command(
+    hass: HomeAssistant, controlled: ConfigEntry, write_api: aioresponses
+) -> None:
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def delayed_response(*args: object, **kwargs: object) -> CallbackResult:
+        started.set()
+        await release.wait()
+        return CallbackResult(payload=CONTROLLED)
+
+    write_api.patch(ROOM_URL, callback=delayed_response, repeat=True)
+    write_api.get(ROOMS, payload=[CONTROLLED])
+    first = asyncio.create_task(set_target(hass, 20))
+    await asyncio.wait_for(started.wait(), 2)
+    queued = asyncio.create_task(set_target(hass, 23))
+    await asyncio.sleep(0)
+    flow = hass.config_entries.options
+    result = await flow.async_init(controlled.entry_id)
+    await flow.async_configure(result["flow_id"], {"enable_control": False})
+    release.set()
+    await first
+    with pytest.raises(HomeAssistantError):
+        await queued
+    await hass.async_block_till_done()
+    assert len(write_api.requests["PATCH", URL(ROOM_URL)]) == 1
+
+
+async def test_read_only_key_replaced_after_denial(
+    hass: HomeAssistant, write_api: aioresponses
+) -> None:
+    from homeassistant.config_entries import SOURCE_RECONFIGURE
+
+    from .helpers import BUILDINGS
+
+    write_api.get(BUILDINGS, payload=[HOME], repeat=True)
+    write_api.get(BUILDING, payload=HOME, repeat=True)
+    write_api.get(ROOMS, payload=[CONTROLLED], repeat=True)
+    flow = hass.config_entries.flow
+    result = await flow.async_init(
+        "smart_gulvvarme",
+        context={"source": SOURCE_USER},
+        data={"api_key": "read-only"},
+    )
+    await hass.async_block_till_done()
+    entry = result["result"]
+    assert hass.states.get(CLIMATE) is None
+    options = hass.config_entries.options
+    result = await options.async_init(entry.entry_id)
+    await options.async_configure(result["flow_id"], {"enable_control": True})
+    await hass.async_block_till_done()
+    assert all(method == "GET" for method, url in write_api.requests)
+
+    write_api.patch(ROOM_URL, status=403)
+    with pytest.raises(HomeAssistantError) as error:
+        await set_target(hass, 20)
+    assert error.value.translation_key == "write_denied"
+    result = await flow.async_init(
+        entry.domain,
+        context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id},
+    )
+    await flow.async_configure(result["flow_id"], {"api_key": KEY})
+    await hass.async_block_till_done()
+    assert len(write_api.requests["PATCH", URL(ROOM_URL)]) == 1
+    write_api.patch(ROOM_URL, payload={**CONTROLLED, "target_temperature": 22})
+    await set_target(hass, 22)
+    denied, accepted = write_api.requests["PATCH", URL(ROOM_URL)]
+    assert denied.kwargs["headers"]["x-api-key"] == "read-only"
+    assert accepted.kwargs["headers"]["x-api-key"] == KEY
+    state = hass.states.get(CLIMATE)
+    assert state and state.attributes["temperature"] == 22

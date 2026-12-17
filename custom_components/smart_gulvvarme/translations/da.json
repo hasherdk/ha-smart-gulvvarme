@@ -30,6 +30,14 @@
       "no_buildings": "Nøglen giver ikke adgang til nogen bygninger. Kontrollér adgangen i Smart Gulvvarme."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "description": "Lad indstillingen være slået fra, hvis du kun vil aflæse målinger. Med termostater kan brugere og automatiseringer ændre varmen i bygningen. API-nøglen skal have både buildings:read og buildings:write.",
+        "data": {"enable_control": "Aktivér rumstyring"}
+      }
+    }
+  },
   "exceptions": {
     "write_denied": {"message": "Smart Gulvvarme afviste ændringen. Kontrollér API-nøglen og rettigheden buildings:write."},
     "write_failed": {"message": "Smart Gulvvarme kunne ikke bekræfte ændringen. Kontrollér rummets indstillinger, før du prøver igen."}

@@ -5,7 +5,7 @@ import logging
 from collections.abc import Awaitable
 from datetime import timedelta
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_API_KEY
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
@@ -13,7 +13,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .client import ApiError, AuthenticationError, Gateway, Room, SmartGulvvarmeClient
-from .const import CONF_BUILDING_ID, DOMAIN
+from .const import CONF_BUILDING_ID, CONF_ENABLE_CONTROL, DOMAIN
 
 type BuildingEntry = ConfigEntry[BuildingCoordinator]
 
@@ -37,6 +37,8 @@ class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
             config_entry=entry,
             update_interval=timedelta(seconds=60),
         )
+        self._entry = entry
+        self._entry_data = entry.data
         self.building_id: str = entry.data[CONF_BUILDING_ID]
         self._room_prefix = f"{self.building_id}:"
         self._room_lock = asyncio.Lock()
@@ -72,7 +74,11 @@ class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
         async with self._room_lock:
             try:
                 if (
-                    not self.last_update_success
+                    self._entry.options.get(CONF_ENABLE_CONTROL) is not True
+                    or self._entry.state is not ConfigEntryState.LOADED
+                    or self._entry.runtime_data is not self
+                    or self._entry.data is not self._entry_data
+                    or not self.last_update_success
                     or self.gateway.available is not True
                     or room_id not in self.data
                     or (

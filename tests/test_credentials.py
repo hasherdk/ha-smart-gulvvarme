@@ -135,3 +135,54 @@ async def test_recover_revoked_key(
     assert state and state.state == "22.7"
     assert KEY not in caplog.text
     assert NEW_KEY not in caplog.text
+
+
+async def set_control(hass: HomeAssistant, entry: ConfigEntry, enabled: bool) -> None:
+    flow = hass.config_entries.options
+    result = await flow.async_init(entry.entry_id)
+    assert result["step_id"] == "init"
+    result = await flow.async_configure(result["flow_id"], {"enable_control": enabled})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+
+async def test_control_opt_in(
+    hass: HomeAssistant, api: aioresponses, configured: ConfigEntry
+) -> None:
+    registry = entity_registry.async_get(hass)
+    sensor = "sensor.smart_gulvvarme_kitchen_temperature"
+    thermostat = "climate.smart_gulvvarme_kitchen"
+    original = registry.async_get(sensor)
+    assert original and original.device_id
+    assert hass.states.get(thermostat) is None
+    api.get(ROOMS, payload=[{**KITCHEN, "hvac_mode": "heat"}], repeat=True)
+    for enabled in (True, False, True):
+        await set_control(hass, configured, enabled)
+        assert configured.unique_id == HOME["id"]
+        current = registry.async_get(sensor)
+        assert (
+            current
+            and current.id == original.id
+            and current.device_id == original.device_id
+        )
+        state = hass.states.get(thermostat)
+        if enabled:
+            assert state and state.state == "heat"
+        else:
+            assert state is None or state.state == "unavailable"
+
+
+@pytest.mark.parametrize(
+    ("language", "label"), [("en", "Enable room control"), ("da", "Aktivér rumstyring")]
+)
+async def test_control_translations(
+    hass: HomeAssistant, language: str, label: str
+) -> None:
+    from homeassistant.helpers.translation import async_get_translations
+
+    strings = await async_get_translations(
+        hass, language, "options", {"smart_gulvvarme"}
+    )
+    prefix = "component.smart_gulvvarme.options.step.init."
+    assert strings[prefix + "data.enable_control"] == label
+    assert "buildings:write" in strings[prefix + "description"]
