@@ -17,6 +17,9 @@
         "data": {"building_id": "Building"}
       }
     },
+    "abort": {
+      "already_configured": "This building is already configured."
+    },
     "error": {
       "invalid_auth": "Check the API key and its buildings:read permission.",
       "cannot_connect": "Could not retrieve buildings from Smart Gulvvarme. Try again later.",

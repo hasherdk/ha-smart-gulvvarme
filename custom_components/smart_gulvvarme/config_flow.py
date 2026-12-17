@@ -86,9 +86,12 @@ class SmartGulvvarmeConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_building(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if user_input is None and len(self._names) == 1:
+            user_input = {CONF_BUILDING_ID: next(iter(self._names))}
         if user_input is not None:
             identifier = user_input[CONF_BUILDING_ID]
             await self.async_set_unique_id(identifier)
+            self._abort_if_unique_id_configured()
             return self.async_create_entry(
                 title=self._names[identifier],
                 data={CONF_API_KEY: self._key, CONF_BUILDING_ID: identifier},
