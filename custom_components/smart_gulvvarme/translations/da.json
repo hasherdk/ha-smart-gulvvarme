@@ -5,6 +5,14 @@
         "description": "Opret en API-nøgle med adgangen buildings:read under Min konto på Smart Gulvvarmes hjemmeside.",
         "data": {"api_key": "API-nøgle"}
       },
+      "reconfigure": {
+        "description": "Indtast en nøgle med adgangen buildings:read til denne bygning.",
+        "data": {"api_key": "Ny API-nøgle"}
+      },
+      "reauth_confirm": {
+        "description": "Smart Gulvvarme afviste den nuværende API-nøgle. Indtast en nøgle med adgangen buildings:read til denne bygning.",
+        "data": {"api_key": "Ny API-nøgle"}
+      },
       "building": {
         "data": {"building_id": "Bygning"}
       }
@@ -12,6 +20,7 @@
     "error": {
       "invalid_auth": "Kontrollér API-nøglen, og at den har adgangen buildings:read.",
       "cannot_connect": "Kunne ikke hente bygninger fra Smart Gulvvarme. Prøv igen senere.",
+      "no_access": "Nøglen giver ikke adgang til den valgte bygning. Kontrollér adgangen i Smart Gulvvarme.",
       "no_buildings": "Nøglen giver ikke adgang til nogen bygninger. Kontrollér adgangen i Smart Gulvvarme."
     }
   }
