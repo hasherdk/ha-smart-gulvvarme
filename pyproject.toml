@@ -5,7 +5,7 @@ requires-python = ">=3.14.10,<3.15"
 
 [dependency-groups]
 dev = [
-    "homeassistant==2026.12.1",
+    "homeassistant==2026.12.2",
     "aioresponses",
     "time-machine",
     "mypy",
@@ -17,6 +17,10 @@ dev = [
 
 [tool.uv]
 exclude-newer = "7 days"
+# Core's meteorjson-orjson shim supplies the orjson imports. See SECURITY.md.
+exclude-dependencies = ["orjson"]
+# Remove this cutoff on 2026-12-17 at 20:51 UTC.
+exclude-newer-package = { homeassistant = "2026-12-10T20:51:00Z" }
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
