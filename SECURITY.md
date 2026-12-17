@@ -20,7 +20,7 @@ them in Home Assistant.
 ## Review and merge
 
 Use a pull request for every change to main, including dependency updates.
-Require Python, Hassfest, Dependency audit and CodeQL analysis to pass
+Require Python, Hassfest, Dependency audit, Marketplace and CodeQL analysis to pass
 against an up-to-date branch. Require resolved conversations and disable
 force pushes, branch deletion, bypasses and automatic merges. A solo
 maintainer reviews the final diff and records their decision on the PR

@@ -38,7 +38,7 @@ only reviewed changes reach main. Keep release tags protected from edits.
 
 ## Local verification for 0.1.0
 
-Using Core 2026.12.1 in a temporary configuration with simulated GitHub
+Using Core 2026.12.1 and 2026.12.2 in temporary configurations with simulated GitHub
 responses, Marketplace registered hasherdk/ha-smart-gulvvarme as an integration.
 With only 0.1.0b1 published, the default selection was main. After opt-in,
 the beta was visible and installed by explicit tag. With a simulated stable
