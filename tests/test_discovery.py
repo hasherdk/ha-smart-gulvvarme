@@ -96,9 +96,20 @@ async def test_user_can_remove_missing_room(
     )
 
     assert not await async_remove_config_entry_device(hass, entry, device)
-    api.get(ROOMS, payload=[])
-    await advance(hass, 62)
-    assert await async_remove_config_entry_device(hass, entry, device)
     api.get(ROOMS, status=500)
-    await advance(hass, 125)
+    await advance(hass, 62)
     assert not await async_remove_config_entry_device(hass, entry, device)
+
+    api.get(ROOMS, payload=[])
+    await advance(hass, 125)
+    assert await async_remove_config_entry_device(hass, entry, device)
+    dr.async_get(hass).async_remove_device(device.id)
+    await hass.async_block_till_done()
+    api.get(ROOMS, payload=[KITCHEN])
+    await advance(hass, 190)
+    assert any(
+        hass.states.is_state(entity.entity_id, "21.4")
+        for entity in er.async_entries_for_config_entry(
+            er.async_get(hass), entry.entry_id
+        )
+    )

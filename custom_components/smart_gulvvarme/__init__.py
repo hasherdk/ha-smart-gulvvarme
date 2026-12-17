@@ -3,7 +3,6 @@
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-
 from homeassistant.helpers.device_registry import DeviceEntry
 
 from .const import DOMAIN

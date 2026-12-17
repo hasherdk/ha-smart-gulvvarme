@@ -89,22 +89,19 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     devices = dr.async_get(hass)
-    known: dict[str, str] = {}
+    known: set[str] = set()
 
     @callback
     def discover_rooms() -> None:
         new_rooms = []
         for room in coordinator.data.values():
-            name = _room_name(room)
-            if room.id not in known:
+            identifier = (DOMAIN, f"{coordinator.building_id}:{room.id}")
+            device = devices.async_get_device_by_identifier(identifier, entry.entry_id)
+            if room.id not in known or device is None:
                 new_rooms.append(room)
-            elif known[room.id] != name:
-                identifier = (DOMAIN, f"{coordinator.building_id}:{room.id}")
-                if device := devices.async_get_device_by_identifier(
-                    identifier, entry.entry_id
-                ):
-                    devices.async_update_device(device.id, name=name)
-            known[room.id] = name
+                known.add(room.id)
+            elif device.name != (name := _room_name(room)):
+                devices.async_update_device(device.id, name=name)
 
         if new_rooms:
             async_add_entities(
