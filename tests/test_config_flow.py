@@ -6,11 +6,12 @@ from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from .helpers import BUILDINGS, HOME, KEY
+from .helpers import BUILDINGS, HOME, KEY, ROOMS
 
 
 async def test_discover(hass: HomeAssistant, api: aioresponses) -> None:
     api.get(BUILDINGS, payload=[HOME, {"id": "house-b"}])
+    api.get(ROOMS, payload=[])
     flow = hass.config_entries.flow
     result = await flow.async_init("smart_gulvvarme", context={"source": SOURCE_USER})
     assert result["step_id"] == "user"

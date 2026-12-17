@@ -8,3 +8,6 @@ HOME = {
     "available": True,
     "last_seen": "2026-09-03T11:42:00.000Z",
 }
+BUILDING = f"{BUILDINGS}/house-a"
+ROOMS = f"{BUILDING}/rooms"
+KITCHEN = {"id": "room-a", "name": "Kitchen", "current_temperature": 21.4}
