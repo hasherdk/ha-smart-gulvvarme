@@ -5,7 +5,6 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntry
 
-from .const import DOMAIN
 from .coordinator import BuildingCoordinator, BuildingEntry
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
@@ -33,14 +32,10 @@ async def async_remove_config_entry_device(
         return False
 
     coordinator = entry.runtime_data
-    prefix = f"{coordinator.building_id}:"
     return (
         coordinator.last_update_success
         and coordinator.rooms_available
         and any(
-            domain == DOMAIN
-            and identifier.startswith(prefix)
-            and identifier.removeprefix(prefix) not in coordinator.data
-            for domain, identifier in device.identifiers
+            coordinator.is_missing_room(identifier) for identifier in device.identifiers
         )
     )

@@ -22,7 +22,6 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .client import Room
-from .const import DOMAIN
 from .coordinator import BuildingCoordinator, BuildingEntry
 from .gateway import GatewayEntity
 
@@ -97,7 +96,7 @@ async def async_setup_entry(
     def discover_rooms() -> None:
         new_rooms = []
         for room in coordinator.data.values():
-            identifier = (DOMAIN, f"{coordinator.building_id}:{room.id}")
+            identifier = coordinator.room_identifier(room.id)
             device = devices.async_get_device_by_identifier(identifier, entry.entry_id)
             if room.id not in known or device is None:
                 new_rooms.append(room)
@@ -133,10 +132,10 @@ class RoomSensor(CoordinatorEntity[BuildingCoordinator], SensorEntity):
         self.entity_description = description
         super().__init__(coordinator)
         self.room_id = room.id
-        identifier = f"{coordinator.building_id}:{room.id}"
-        self._attr_unique_id = f"{identifier}:{description.key}"
+        identifier = coordinator.room_identifier(room.id)
+        self._attr_unique_id = f"{identifier[1]}:{description.key}"
         self._attr_device_info = dr.DeviceInfo(
-            identifiers={(DOMAIN, identifier)},
+            identifiers={identifier},
             name=_room_name(room),
         )
 
