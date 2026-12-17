@@ -7,6 +7,7 @@ from aioresponses import aioresponses
 from custom_components.smart_gulvvarme.client import (
     ApiError,
     AuthenticationError,
+    RoomUpdate,
     SmartGulvvarmeClient,
 )
 
@@ -137,8 +138,11 @@ async def test_invalid_gateway(api: aioresponses, metadata: dict) -> None:
 
 @pytest.mark.parametrize("target", [6.9, 35.1, float("nan"), False])
 async def test_invalid_target(api: aioresponses, target: float) -> None:
+    api.get(ROOMS, payload=[KITCHEN])
     async with ClientSession() as session:
+        client = SmartGulvvarmeClient(session, KEY)
+        [room] = await client.rooms("house-a")
         with pytest.raises(ApiError):
-            await SmartGulvvarmeClient(session, KEY).update_room(
-                "house-a", "room-a", target_temperature=target
+            await client.update_room(
+                "house-a", room, RoomUpdate(target_temperature=target)
             )

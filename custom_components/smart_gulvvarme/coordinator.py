@@ -12,7 +12,14 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .client import ApiError, AuthenticationError, Gateway, Room, SmartGulvvarmeClient
+from .client import (
+    ApiError,
+    AuthenticationError,
+    Gateway,
+    Room,
+    RoomUpdate,
+    SmartGulvvarmeClient,
+)
 from .const import CONF_BUILDING_ID, CONF_ENABLE_CONTROL, DOMAIN
 
 type BuildingEntry = ConfigEntry[BuildingCoordinator]
@@ -66,10 +73,7 @@ class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
     async def async_update_room(
         self,
         room_id: str,
-        *,
-        target_temperature: float | None = None,
-        hvac_mode: str | None = None,
-        preset_mode: str | None = None,
+        update: RoomUpdate,
     ) -> None:
         """Serialize writes with polls without postponing the next scheduled read."""
         async with self._room_lock:
@@ -82,22 +86,10 @@ class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
                     or not self.last_update_success
                     or self.gateway.available is not True
                     or room_id not in self.data
-                    or (
-                        preset_mode is not None
-                        and preset_mode not in self.data[room_id].preset_modes
-                    )
-                    or (
-                        hvac_mode is not None
-                        and hvac_mode not in self.data[room_id].hvac_modes
-                    )
                 ):
                     raise ApiError
                 room = await self.client.update_room(
-                    self.building_id,
-                    room_id,
-                    target_temperature=target_temperature,
-                    hvac_mode=hvac_mode,
-                    preset_mode=preset_mode,
+                    self.building_id, self.data[room_id], update
                 )
             except ApiError as err:
                 raise HomeAssistantError(

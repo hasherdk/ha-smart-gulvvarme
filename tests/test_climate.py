@@ -189,3 +189,58 @@ async def test_read_only_key_replaced_after_denial(
     assert accepted.kwargs["headers"]["x-api-key"] == KEY
     state = hass.states.get(CLIMATE)
     assert state and state.attributes["temperature"] == 22
+
+
+@pytest.mark.parametrize("status", [200, 500])
+async def test_room_loss_and_recovery(
+    hass: HomeAssistant, controlled: ConfigEntry, write_api: aioresponses, status: int
+) -> None:
+    write_api.get(ROOMS, payload=[], status=status)
+    await advance(hass, 62)
+    state = hass.states.get(CLIMATE)
+    assert state and state.state == "unavailable"
+    await set_target(hass, 22)
+    write_api.get(ROOMS, payload=[{**CONTROLLED, "hvac_mode": "off"}])
+    await advance(hass, 125)
+    state = hass.states.get(CLIMATE)
+    assert state and state.state == "off"
+    assert hass.states.async_entity_ids("climate") == [CLIMATE]
+    assert ("PATCH", URL(ROOM_URL)) not in write_api.requests
+
+
+async def test_partial_confirmation(
+    hass: HomeAssistant, controlled: ConfigEntry, write_api: aioresponses
+) -> None:
+    write_api.get(ROOMS, payload=[{**CONTROLLED, "sensor": {"id": "a", "batt": 91}}])
+    await advance(hass, 62)
+    write_api.patch(ROOM_URL, payload={"id": "room-a", "target_temperature": 22})
+    await set_target(hass, 23)
+    state = hass.states.get(CLIMATE)
+    assert state and state.state == "heat"
+    assert state.attributes["temperature"] == 22
+    assert state.attributes["current_temperature"] == 21.4
+    assert state.attributes["hvac_modes"] == ["heat", "off"]
+    assert state.attributes["preset_mode"] == "low"
+    assert state.attributes["preset_modes"] == ["none", "low", "medium", "high"]
+    battery = "sensor.smart_gulvvarme_kitchen_battery"
+    assert hass.states.is_state(battery, "91")
+
+    write_api.patch(
+        ROOM_URL,
+        payload={
+            "id": "room-a",
+            "target_temperature": 24,
+            "sensor": None,
+            "current_temperature": None,
+        },
+    )
+    await set_target(hass, 24)
+    assert hass.states.is_state(battery, "unknown")
+    state = hass.states.get(CLIMATE)
+    assert state and state.attributes["current_temperature"] is None
+
+    write_api.patch(ROOM_URL, payload={"id": "room-a"})
+    with pytest.raises(HomeAssistantError):
+        await set_target(hass, 25)
+    state = hass.states.get(CLIMATE)
+    assert state and state.attributes["temperature"] == 24

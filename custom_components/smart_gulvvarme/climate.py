@@ -12,7 +12,7 @@ from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .client import Room
+from .client import MAX_TARGET, MIN_TARGET, Room, RoomUpdate
 from .const import CONF_ENABLE_CONTROL
 from .coordinator import BuildingEntry
 from .room import RoomEntity, async_discover_rooms
@@ -41,8 +41,8 @@ class Thermostat(RoomEntity, ClimateEntity):
     _attr_name = None
     _attr_translation_key = "thermostat"
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
-    _attr_min_temp = 7
-    _attr_max_temp = 35
+    _attr_min_temp = MIN_TARGET
+    _attr_max_temp = MAX_TARGET
 
     @property
     def supported_features(self) -> ClimateEntityFeature:
@@ -51,13 +51,13 @@ class Thermostat(RoomEntity, ClimateEntity):
             features |= ClimateEntityFeature.TURN_ON
         if HVACMode.OFF in self.hvac_modes:
             features |= ClimateEntityFeature.TURN_OFF
-        if self.room.preset_modes:
+        if self.preset_modes:
             features |= ClimateEntityFeature.PRESET_MODE
         return features
 
     @property
     def preset_modes(self) -> list[str]:
-        return list(self.room.preset_modes)
+        return list(self.room.preset_modes) if self.available else []
 
     @property
     def preset_mode(self) -> str | None:
@@ -65,6 +65,8 @@ class Thermostat(RoomEntity, ClimateEntity):
 
     @property
     def hvac_modes(self) -> list[HVACMode]:
+        if not self.available:
+            return []
         return [HVACMode(mode) for mode in self.room.hvac_modes]
 
     @property
@@ -90,12 +92,18 @@ class Thermostat(RoomEntity, ClimateEntity):
     async def async_set_temperature(self, **kwargs: Any) -> None:
         await self.coordinator.async_update_room(
             self.room_id,
-            target_temperature=kwargs[ATTR_TEMPERATURE],
-            hvac_mode=kwargs.get("hvac_mode"),
+            RoomUpdate(
+                target_temperature=kwargs[ATTR_TEMPERATURE],
+                hvac_mode=kwargs.get("hvac_mode"),
+            ),
         )
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
-        await self.coordinator.async_update_room(self.room_id, hvac_mode=hvac_mode)
+        await self.coordinator.async_update_room(
+            self.room_id, RoomUpdate(hvac_mode=hvac_mode)
+        )
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
-        await self.coordinator.async_update_room(self.room_id, preset_mode=preset_mode)
+        await self.coordinator.async_update_room(
+            self.room_id, RoomUpdate(preset_mode=preset_mode)
+        )
