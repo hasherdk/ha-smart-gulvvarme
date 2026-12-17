@@ -13,6 +13,9 @@
         "description": "Smart Gulvvarme rejected the current API key. Enter a key with buildings:read access to this building.",
         "data": {"api_key": "New API key"}
       },
+      "never_connected": {
+        "description": "This gateway has never connected. Check its power and internet connection. You can finish setup now. Room readings will appear once the gateway connects."
+      },
       "building": {
         "data": {"building_id": "Building"}
       }
@@ -28,7 +31,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "gateway": {"name": "Gateway"}
+    },
     "sensor": {
+      "last_gateway_contact": {"name": "Last gateway contact"},
       "last_measurement": {
         "name": "Last measurement"
       },

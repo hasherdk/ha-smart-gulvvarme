@@ -14,6 +14,13 @@ BUILDINGS = "https://api.smart-gulvvarme.dk/v1/buildings"
 class Building:
     id: str
     name: str | None
+    never_connected: bool
+
+
+@dataclass(frozen=True)
+class Gateway:
+    available: bool | None
+    last_seen: datetime | None
 
 
 @dataclass(frozen=True)
@@ -44,7 +51,24 @@ class SmartGulvvarmeClient:
     async def buildings(self) -> list[Building]:
         """Discover buildings visible to the key."""
         data = await self._get(BUILDINGS)
-        return [Building(item["id"], item.get("name")) for item in _records(data)]
+        return [
+            Building(
+                item["id"],
+                item.get("name"),
+                never_connected=item.get("available", True) is None,
+            )
+            for item in _records(data)
+        ]
+
+    async def gateway(self, building_id: str) -> Gateway:
+        data = await self._get(f"{BUILDINGS}/{quote(building_id, safe='')}")
+        [item] = _records([data])
+        available = item.get("available")
+        if item["id"] != building_id or (
+            available is not None and not isinstance(available, bool)
+        ):
+            raise ApiError
+        return Gateway(available, _timestamp(item.get("last_seen")))
 
     async def rooms(self, building_id: str) -> list[Room]:
         data = await self._get(f"{BUILDINGS}/{quote(building_id, safe='')}/rooms")

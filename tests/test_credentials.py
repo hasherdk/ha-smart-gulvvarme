@@ -121,7 +121,7 @@ async def test_recover_revoked_key(
     result = await flow.async_configure(prompt["flow_id"], {"api_key": NEW_KEY})
     assert result["reason"] == "reauth_successful"
     await hass.async_block_till_done()
-    for url in (BUILDINGS, ROOMS):
+    for url in (BUILDINGS, BUILDING, ROOMS):
         assert (
             api.requests["GET", URL(url)][-1].kwargs["headers"]["x-api-key"] == NEW_KEY
         )

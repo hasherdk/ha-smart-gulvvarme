@@ -8,10 +8,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from yarl import URL
 
-from .helpers import KEY, KITCHEN, ROOMS, advance
+from .helpers import BUILDING, HOME, KEY, KITCHEN, ROOMS, advance
 
 
 async def test_load_and_unload(hass: HomeAssistant, api: aioresponses) -> None:
+    api.get(BUILDING, payload=HOME, repeat=True)
     entry = ConfigEntry(
         domain="smart_gulvvarme",
         title="Home",
