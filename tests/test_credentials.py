@@ -103,7 +103,7 @@ async def test_recover_revoked_key(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     registry = entity_registry.async_get(hass)
-    entity_id = "sensor.smart_gulvvarme_kitchen_temperature"
+    entity_id = "sensor.kitchen_temperature"
     original = registry.async_get(entity_id)
     assert original and original.device_id
     flow = hass.config_entries.flow
@@ -150,8 +150,8 @@ async def test_control_opt_in(
     hass: HomeAssistant, api: aioresponses, configured: ConfigEntry
 ) -> None:
     registry = entity_registry.async_get(hass)
-    sensor = "sensor.smart_gulvvarme_kitchen_temperature"
-    thermostat = "climate.smart_gulvvarme_kitchen"
+    sensor = "sensor.kitchen_temperature"
+    thermostat = "climate.kitchen"
     original = registry.async_get(sensor)
     assert original and original.device_id
     assert hass.states.get(thermostat) is None

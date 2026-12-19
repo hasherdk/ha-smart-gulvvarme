@@ -38,7 +38,7 @@ def async_discover_rooms(
 
 
 def _room_name(room: Room) -> str:
-    return f"Smart Gulvvarme {room.name or room.id}"
+    return room.name or room.id
 
 
 class RoomEntity(CoordinatorEntity[BuildingCoordinator]):
