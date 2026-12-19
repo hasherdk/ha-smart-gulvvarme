@@ -29,6 +29,9 @@ A scheduled reduction in the **target temperature** overnight, followed by a ret
 The percentage of a control period during which the valve for a **room** is open. The length of the period depends in part on the floor type.
 _Avoid_: Power in watts, valve opening position
 
+**Manual duty cycle**:
+The percentage selected for a **manual override**. It can be prepared during **automatic operation** and takes effect only while the override is active.
+
 **Manual override**:
 A mode in which a person or automation sets a fixed **valve duty cycle** for a **room**. A manual setting of 0% turns heating off.
 

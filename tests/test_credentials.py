@@ -155,6 +155,8 @@ async def test_control_opt_in(
     original = registry.async_get(sensor)
     assert original and original.device_id
     assert hass.states.get(thermostat) is None
+    assert not hass.states.async_entity_ids("switch")
+    assert not hass.states.async_entity_ids("number")
     api.get(ROOMS, payload=[{**KITCHEN, "hvac_mode": "heat"}], repeat=True)
     for enabled in (True, False, True):
         await set_control(hass, configured, enabled)

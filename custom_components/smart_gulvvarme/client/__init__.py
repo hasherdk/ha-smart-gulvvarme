@@ -28,7 +28,14 @@ class Gateway:
 
 
 @dataclass(frozen=True)
+class ManualPower:
+    enabled: bool
+    power: float
+
+
+@dataclass(frozen=True)
 class Room:
+    manual_power: ManualPower
     id: str
     name: str | None
     current_temperature: float | None
@@ -59,14 +66,30 @@ class RoomUpdate:
     target_temperature: float | None = None
     hvac_mode: str | None = None
     preset_mode: str | None = None
+    manual_enabled: bool | None = None
+    manual_percentage: float | None = None
 
-    def changes_for(self, room: Room) -> dict[str, float | str]:
-        changes: dict[str, float | str] = {}
+    def changes_for(self, room: Room) -> dict[str, object]:
+        changes: dict[str, object] = {}
+        if self.manual_percentage is not None or self.manual_enabled is not None:
+            percentage = _number(self.manual_percentage)
+            if percentage is not None and not (
+                0 <= percentage <= 100 and percentage.is_integer()
+            ):
+                raise ApiError
+            changes["manual_power"] = {
+                "enabled": room.manual_power.enabled
+                if self.manual_enabled is None
+                else self.manual_enabled,
+                "power": room.manual_power.power
+                if percentage is None
+                else percentage / 100,
+            }
         if self.target_temperature is not None:
             _target(self.target_temperature)
             changes["target_temperature"] = self.target_temperature
         if self.hvac_mode is not None:
-            if self.hvac_mode not in room.hvac_modes:
+            if "manual_power" in changes or self.hvac_mode not in room.hvac_modes:
                 raise ApiError
             changes["hvac_mode"] = self.hvac_mode
         if self.preset_mode is not None:
@@ -125,6 +148,13 @@ class SmartGulvvarmeClient:
         [item] = _records([result])
         if item["id"] != room.id or any(item.get(field) is None for field in changes):
             raise ApiError
+        if "manual_power" in changes:
+            manual = item["manual_power"]
+            if (
+                not isinstance(manual, dict)
+                or not {"enabled", "power"} <= manual.keys()
+            ):
+                raise ApiError
         return _confirmed_room(room, item)
 
     async def _request(
@@ -210,6 +240,13 @@ def _room(item: dict) -> Room:
     power = _number(item.get("power"))
     if power is not None and not 0 <= power <= 1:
         raise ApiError
+    manual = item.get("manual_power", {})
+    if not isinstance(manual, dict):
+        raise ApiError
+    enabled = manual.get("enabled", item.get("hvac_mode") == "off")
+    selected = _number(manual.get("power")) or 0
+    if not isinstance(enabled, bool) or not 0 <= selected <= 1:
+        raise ApiError
     preset = item.get("preset_mode")
     presets = item.get("preset_modes", [])
     if preset is not None and preset not in PRESETS:
@@ -229,6 +266,7 @@ def _room(item: dict) -> Room:
     ):
         raise ApiError
     return Room(
+        manual_power=ManualPower(enabled, selected),
         target_temperature=target,
         preset_mode=preset,
         preset_modes=tuple(presets),
@@ -253,6 +291,7 @@ def _confirmed_room(previous: Room, item: dict) -> Room:
     preserved = {
         field: getattr(previous, field)
         for field in (
+            "manual_power",
             "name",
             "current_temperature",
             "current_humidity",
