@@ -12,7 +12,7 @@ from .helpers import ROOMS, advance
 from .test_climate import CONTROLLED, ROOM_URL, controlled  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("controlled")
-NUMBER = "number.smart_gulvvarme_kitchen_manual_duty_cycle"
+NUMBER = "number.kitchen_manual_duty_cycle"
 
 
 async def select(hass: HomeAssistant, value: float) -> None:
@@ -37,7 +37,7 @@ async def test_prepare_percentage(hass: HomeAssistant, write_api: aioresponses) 
     assert state and float(state.state) == 32
 
 
-SWITCH = "switch.smart_gulvvarme_kitchen_manual_override"
+SWITCH = "switch.kitchen_manual_override"
 
 
 async def toggle(hass: HomeAssistant, service: str) -> None:
