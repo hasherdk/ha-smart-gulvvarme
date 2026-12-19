@@ -48,6 +48,19 @@ Home Assistant area. New rooms appear automatically. An absent room remains
 unavailable and can return with the same identity. Renaming a room preserves
 its entity IDs and your custom names.
 
+Room devices use the room name from Smart Gulvvarme. Home Assistant generates
+new entity IDs using your language and [entity ID format](https://www.home-assistant.io/docs/configuration/customizing-entities/#changing-the-entity-id-format-for-new-entities).
+For example, Office can have `sensor.office_temperature`. Assigning the device
+to an area leaves existing IDs unchanged. A thermostat added later may include
+the area, giving `climate.upstairs_office` or even `climate.office_office` if
+the area is also called Office. Duplicate names can produce a suffix like `_2`.
+
+Upgrading from 0.2.0 removes the Smart Gulvvarme prefix from default room
+device names. Your entity IDs, custom names and areas stay in place. No action
+is required. To change an ID, edit it in the entity's settings or regenerate
+IDs from the device page. Check automations, scripts and dashboards for
+references to the old IDs and update them as needed.
+
 | Device | Enabled by default | Optional diagnostics |
 | --- | --- | --- |
 | Building | Gateway connectivity, last gateway contact | — |

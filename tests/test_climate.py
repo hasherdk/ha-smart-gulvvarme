@@ -12,7 +12,7 @@ from yarl import URL
 
 from .helpers import BUILDING, HOME, KEY, KITCHEN, ROOMS, advance
 
-CLIMATE = "climate.smart_gulvvarme_kitchen"
+CLIMATE = "climate.kitchen"
 ROOM_URL = f"{ROOMS}/room-a"
 CONTROLLED = {
     **KITCHEN,
@@ -222,7 +222,7 @@ async def test_partial_confirmation(
     assert state.attributes["hvac_modes"] == ["heat", "off"]
     assert state.attributes["preset_mode"] == "low"
     assert state.attributes["preset_modes"] == ["none", "low", "medium", "high"]
-    battery = "sensor.smart_gulvvarme_kitchen_battery"
+    battery = "sensor.kitchen_battery"
     assert hass.states.is_state(battery, "91")
 
     write_api.patch(

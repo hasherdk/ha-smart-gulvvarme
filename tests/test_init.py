@@ -39,10 +39,10 @@ async def test_load_and_unload(hass: HomeAssistant, api: aioresponses) -> None:
     )
     await hass.config_entries.async_add(entry)
     assert entry.state is ConfigEntryState.LOADED
-    kitchen = hass.states.get("sensor.smart_gulvvarme_kitchen_temperature")
+    kitchen = hass.states.get("sensor.kitchen_temperature")
     assert kitchen and kitchen.state == "21.4"
     assert kitchen.attributes["unit_of_measurement"] == "°C"
-    hall = hass.states.get("sensor.smart_gulvvarme_hall_temperature")
+    hall = hass.states.get("sensor.hall_temperature")
     assert hall and hall.state == "unknown"
 
     for suffix, value in (
@@ -50,17 +50,17 @@ async def test_load_and_unload(hass: HomeAssistant, api: aioresponses) -> None:
         ("battery", 91),
         ("valve_duty_cycle", 50),
     ):
-        reading = hass.states.get(f"sensor.smart_gulvvarme_kitchen_{suffix}")
+        reading = hass.states.get(f"sensor.kitchen_{suffix}")
         assert reading and float(reading.state) == value
         assert reading.attributes["unit_of_measurement"] == "%"
-        missing = hass.states.get(f"sensor.smart_gulvvarme_hall_{suffix}")
+        missing = hass.states.get(f"sensor.hall_{suffix}")
         assert missing and missing.state == "unknown"
 
     devices = dr.async_get(hass)
     kitchen_device = devices.async_get_device_by_identifier(
         ("smart_gulvvarme", "house-a:room-a"), entry.entry_id
     )
-    assert kitchen_device and kitchen_device.name == "Smart Gulvvarme Kitchen"
+    assert kitchen_device and kitchen_device.name == "Kitchen"
     hall_device = devices.async_get_device_by_identifier(
         ("smart_gulvvarme", "house-a:room-b"), entry.entry_id
     )
@@ -84,10 +84,10 @@ async def test_load_and_unload(hass: HomeAssistant, api: aioresponses) -> None:
     assert len(calls) == 1
     await advance(hass, 62)
     assert len(calls) == 2
-    kitchen = hass.states.get("sensor.smart_gulvvarme_kitchen_temperature")
+    kitchen = hass.states.get("sensor.kitchen_temperature")
     assert kitchen and kitchen.state == "22.5"
     for suffix in ("humidity", "battery", "valve_duty_cycle"):
-        reading = hass.states.get(f"sensor.smart_gulvvarme_kitchen_{suffix}")
+        reading = hass.states.get(f"sensor.kitchen_{suffix}")
         assert reading and float(reading.state) == 0
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is ConfigEntryState.NOT_LOADED
@@ -95,6 +95,6 @@ async def test_load_and_unload(hass: HomeAssistant, api: aioresponses) -> None:
     assert len(calls) == 2
     api.get(ROOMS, payload=[KITCHEN])
     assert await hass.config_entries.async_setup(entry.entry_id)
-    kitchen = hass.states.get("sensor.smart_gulvvarme_kitchen_temperature")
+    kitchen = hass.states.get("sensor.kitchen_temperature")
     assert kitchen and kitchen.state == "21.4"
     assert len(calls) == 3

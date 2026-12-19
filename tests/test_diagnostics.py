@@ -20,8 +20,8 @@ async def test_room_diagnostics(hass: HomeAssistant, api: aioresponses) -> None:
     await hass.async_block_till_done()
     entry = result["result"]
     registry = er.async_get(hass)
-    signal = "sensor.smart_gulvvarme_kitchen_signal_strength"
-    measured = "sensor.smart_gulvvarme_kitchen_last_measurement"
+    signal = "sensor.kitchen_signal_strength"
+    measured = "sensor.kitchen_last_measurement"
     for entity_id in (signal, measured):
         entity = registry.async_get(entity_id)
         assert entity and entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION
