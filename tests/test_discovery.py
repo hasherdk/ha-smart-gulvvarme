@@ -117,10 +117,24 @@ async def test_user_can_remove_missing_room(
 
 
 @pytest.mark.parametrize(
-    ("language", "room", "sensor", "thermostat"),
+    ("language", "room", "sensor", "thermostat", "switch", "number"),
     [
-        ("en", "Office", "sensor.office_temperature", "climate.office"),
-        ("da", "Kontor", "sensor.kontor_temperatur", "climate.kontor"),
+        (
+            "en",
+            "Office",
+            "sensor.office_temperature",
+            "climate.office",
+            "switch.office_manual_override",
+            "number.office_manual_duty_cycle",
+        ),
+        (
+            "da",
+            "Kontor",
+            "sensor.kontor_temperatur",
+            "climate.kontor",
+            "switch.kontor_manuel_overstyring",
+            "number.kontor_manuel_abningsandel",
+        ),
     ],
 )
 async def test_room_names_on_discovery_and_upgrade(
@@ -130,6 +144,8 @@ async def test_room_names_on_discovery_and_upgrade(
     room: str,
     sensor: str,
     thermostat: str,
+    switch: str,
+    number: str,
 ) -> None:
     hass.config.language = language
     api.get(BUILDINGS, payload=[HOME])
@@ -150,7 +166,9 @@ async def test_room_names_on_discovery_and_upgrade(
     climate = registry.async_get(thermostat)
     assert temperature and climate and temperature.device_id
     assert temperature.device_id == climate.device_id
-    for entity_id in (sensor, thermostat):
+    for entity_id in (sensor, thermostat, switch, number):
+        entity = registry.async_get(entity_id)
+        assert entity and entity.device_id == temperature.device_id
         assert hass.states.get(entity_id)
         assert hass.states.get(f"{entity_id}_2")
 

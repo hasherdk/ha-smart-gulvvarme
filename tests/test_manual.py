@@ -9,7 +9,7 @@ from homeassistant.exceptions import HomeAssistantError
 from yarl import URL
 
 from .helpers import ROOMS, advance
-from .test_climate import CONTROLLED, ROOM_URL, controlled  # noqa: F401
+from .test_climate import CLIMATE, CONTROLLED, ROOM_URL, controlled, set_target  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("controlled")
 NUMBER = "number.kitchen_manual_duty_cycle"
@@ -122,3 +122,120 @@ async def test_queued_switch_uses_confirmed_selection(
     await asyncio.gather(first, second)
     _, request = write_api.requests["PATCH", URL(ROOM_URL)]
     assert request.kwargs["json"] == {"manual_power": {"enabled": True, "power": 0.65}}
+
+
+async def test_thermostat_stops_manual_heating(
+    hass: HomeAssistant, write_api: aioresponses
+) -> None:
+    write_api.get(
+        ROOMS, payload=[{**CONTROLLED, "manual_power": {"enabled": True, "power": 0.4}}]
+    )
+    await advance(hass, 62)
+    for service, mode, switch in (
+        ("turn_off", "off", "on"),
+        ("turn_on", "heat", "off"),
+    ):
+        write_api.patch(ROOM_URL, payload={"id": "room-a", "hvac_mode": mode})
+        await hass.services.async_call(
+            "climate", service, {"entity_id": CLIMATE}, blocking=True
+        )
+        assert hass.states.is_state(CLIMATE, mode)
+        assert hass.states.is_state(SWITCH, switch)
+        assert hass.states.is_state(NUMBER, "0")
+
+
+async def test_manual_changes_update_thermostat(
+    hass: HomeAssistant, write_api: aioresponses
+) -> None:
+    write_api.patch(
+        ROOM_URL,
+        payload={"id": "room-a", "manual_power": {"enabled": True, "power": 0}},
+    )
+    await toggle(hass, "turn_on")
+    assert hass.states.is_state(CLIMATE, "off")
+    assert hass.states.is_state(SWITCH, "on")
+    state = hass.states.get(CLIMATE)
+    assert state and state.attributes.get("hvac_action") is None
+
+    write_api.patch(
+        ROOM_URL,
+        payload={
+            "id": "room-a",
+            "manual_power": {"enabled": True, "power": 0.32},
+            "hvac_action": "idle",
+            "power": 0,
+        },
+    )
+    await select(hass, 30)
+    state = hass.states.get(CLIMATE)
+    assert state and state.state == "heat"
+    assert state.attributes["hvac_action"] == "idle"
+    assert hass.states.is_state(SWITCH, "on")
+    assert hass.states.is_state(NUMBER, "32")
+    assert [r.kwargs["json"] for r in write_api.requests["PATCH", URL(ROOM_URL)]] == [
+        {"manual_power": {"enabled": True, "power": 0}},
+        {"manual_power": {"enabled": True, "power": 0.3}},
+    ]
+
+
+async def test_app_changes_across_outage_and_reload(
+    hass: HomeAssistant, write_api: aioresponses
+) -> None:
+    automatic = {
+        **CONTROLLED,
+        "power": 0,
+        "hvac_action": "idle",
+        "manual_power": {"enabled": False, "power": 0.29},
+    }
+    write_api.get(ROOMS, payload=[automatic])
+    await advance(hass, 62)
+    state = hass.states.get(CLIMATE)
+    assert state and state.state == "heat" and state.attributes["hvac_action"] == "idle"
+    assert hass.states.is_state(SWITCH, "off")
+    assert hass.states.is_state(NUMBER, "29")
+
+    write_api.patch(ROOM_URL, status=503)
+    with pytest.raises(HomeAssistantError):
+        await toggle(hass, "turn_on")
+    write_api.get(ROOMS, status=503)
+    await advance(hass, 124)
+    for entity_id in (CLIMATE, SWITCH, NUMBER):
+        assert hass.states.is_state(entity_id, "unavailable")
+
+    stopped = {
+        **automatic,
+        "hvac_action": "off",
+        "manual_power": {"enabled": True, "power": 0},
+    }
+    del stopped["hvac_mode"]
+    write_api.get(ROOMS, payload=[stopped])
+    await advance(hass, 186)
+    assert hass.states.is_state(CLIMATE, "off")
+    assert hass.states.is_state(SWITCH, "on")
+    assert hass.states.is_state(NUMBER, "0")
+
+    write_api.get(ROOMS, payload=[automatic])
+    [entry] = hass.config_entries.async_entries("smart_gulvvarme")
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.is_state(CLIMATE, "heat")
+    assert hass.states.is_state(SWITCH, "off")
+    assert hass.states.is_state(NUMBER, "29")
+    assert len(write_api.requests["PATCH", URL(ROOM_URL)]) == 1
+
+
+async def test_app_resumed_heating_during_target_change(
+    hass: HomeAssistant, write_api: aioresponses
+) -> None:
+    write_api.get(
+        ROOMS, payload=[{**CONTROLLED, "hvac_mode": "off", "hvac_action": "off"}]
+    )
+    await advance(hass, 62)
+    assert hass.states.is_state(SWITCH, "on")
+    write_api.patch(
+        ROOM_URL,
+        payload={"id": "room-a", "target_temperature": 22, "hvac_mode": "heat"},
+    )
+    await set_target(hass, 22)
+    assert hass.states.is_state(CLIMATE, "heat")
+    assert hass.states.is_state(SWITCH, "off")

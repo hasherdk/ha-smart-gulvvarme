@@ -155,7 +155,7 @@ class SmartGulvvarmeClient:
                 or not {"enabled", "power"} <= manual.keys()
             ):
                 raise ApiError
-        return _confirmed_room(room, item)
+        return _confirmed_room(room, item, update)
 
     async def _request(
         self, method: str, url: str, changes: dict | None = None
@@ -257,6 +257,8 @@ def _room(item: dict) -> Room:
     if not isinstance(modes, list) or any(value not in HVAC_MODES for value in modes):
         raise ApiError
     mode, action = item.get("hvac_mode"), item.get("hvac_action")
+    if "hvac_mode" not in item and "enabled" in manual:
+        mode = "off" if enabled and selected == 0 else "heat"
     target = _target(item.get("target_temperature"))
     if mode not in (None, *HVAC_MODES) or action not in (
         None,
@@ -285,7 +287,7 @@ def _room(item: dict) -> Room:
     )
 
 
-def _confirmed_room(previous: Room, item: dict) -> Room:
+def _confirmed_room(previous: Room, item: dict, update: RoomUpdate) -> Room:
     """Apply only fields present in a validated PATCH response, including nulls."""
     confirmed = _room(item)
     preserved = {
@@ -304,6 +306,19 @@ def _confirmed_room(previous: Room, item: dict) -> Room:
         )
         if field not in item
     }
+    # Mode and override describe the same stop condition. A partial response
+    # can confirm one without echoing the other.
+    if "manual_power" in preserved:
+        if confirmed.hvac_mode == "off":
+            preserved["manual_power"] = ManualPower(True, 0)
+        elif confirmed.hvac_mode == "heat" and (
+            update.hvac_mode is not None or previous.hvac_mode == "off"
+        ):
+            preserved["manual_power"] = ManualPower(False, previous.manual_power.power)
+    if confirmed.hvac_mode is not None:
+        preserved.pop("hvac_mode", None)
+        if confirmed.hvac_mode != previous.hvac_mode:
+            preserved.pop("hvac_action", None)
     if "power" not in item:
         preserved["valve_duty_cycle"] = previous.valve_duty_cycle
 
