@@ -4,11 +4,10 @@ from aioresponses import aioresponses
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 
-from .helpers import BUILDING, BUILDINGS, HOME, KEY, KITCHEN, ROOMS, advance
+from .helpers import BUILDING, BUILDINGS, HOME, KEY, KITCHEN, ROOMS, TEMP, advance
 
 CONNECTED = "binary_sensor.smart_gulvvarme_home_gateway"
 CONTACT = "sensor.smart_gulvvarme_home_last_gateway_contact"
-TEMP = "sensor.kitchen_temperature"
 
 
 async def test_gateway_outage(hass: HomeAssistant, api: aioresponses) -> None:

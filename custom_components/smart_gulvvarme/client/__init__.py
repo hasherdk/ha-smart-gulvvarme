@@ -32,6 +32,12 @@ class ManualPower:
     enabled: bool
     power: float
 
+    @property
+    def percentage(self) -> int:
+        # A running override must remain distinguishable from heating off.
+        minimum = 1 if self.enabled and self.power > 0 else 0
+        return max(minimum, round(self.power * 100))
+
 
 @dataclass(frozen=True)
 class Room:
@@ -77,6 +83,8 @@ class RoomUpdate:
                 0 <= percentage <= 100 and percentage.is_integer()
             ):
                 raise ApiError
+            if percentage is None and self.manual_enabled:
+                percentage = room.manual_power.percentage
             changes["manual_power"] = {
                 "enabled": room.manual_power.enabled
                 if self.manual_enabled is None
@@ -257,8 +265,6 @@ def _room(item: dict) -> Room:
     if not isinstance(modes, list) or any(value not in HVAC_MODES for value in modes):
         raise ApiError
     mode, action = item.get("hvac_mode"), item.get("hvac_action")
-    if "hvac_mode" not in item and "enabled" in manual:
-        mode = "off" if enabled and selected == 0 else "heat"
     target = _target(item.get("target_temperature"))
     if mode not in (None, *HVAC_MODES) or action not in (
         None,
@@ -267,6 +273,13 @@ def _room(item: dict) -> Room:
         "off",
     ):
         raise ApiError
+    # Either stop signal takes precedence over contradictory heating fields.
+    if mode == "off" or (enabled and selected == 0):
+        mode, enabled, selected = "off", True, 0
+        if action != "off":
+            action = None
+    elif mode is None and "enabled" in manual:
+        mode = "heat"
     return Room(
         manual_power=ManualPower(enabled, selected),
         target_temperature=target,
@@ -289,6 +302,12 @@ def _room(item: dict) -> Room:
 
 def _confirmed_room(previous: Room, item: dict, update: RoomUpdate) -> Room:
     """Apply only fields present in a validated PATCH response, including nulls."""
+    if isinstance(manual := item.get("manual_power"), dict):
+        item["manual_power"] = {
+            "enabled": previous.manual_power.enabled,
+            "power": previous.manual_power.power,
+            **manual,
+        }
     confirmed = _room(item)
     preserved = {
         field: getattr(previous, field)

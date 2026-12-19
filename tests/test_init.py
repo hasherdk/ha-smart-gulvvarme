@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from yarl import URL
 
-from .helpers import BUILDING, HOME, KEY, KITCHEN, ROOMS, advance
+from .helpers import BUILDING, HOME, KEY, KITCHEN, ROOMS, TEMP, advance
 
 
 async def test_load_and_unload(hass: HomeAssistant, api: aioresponses) -> None:
@@ -39,7 +39,7 @@ async def test_load_and_unload(hass: HomeAssistant, api: aioresponses) -> None:
     )
     await hass.config_entries.async_add(entry)
     assert entry.state is ConfigEntryState.LOADED
-    kitchen = hass.states.get("sensor.kitchen_temperature")
+    kitchen = hass.states.get(TEMP)
     assert kitchen and kitchen.state == "21.4"
     assert kitchen.attributes["unit_of_measurement"] == "°C"
     hall = hass.states.get("sensor.hall_temperature")
@@ -84,7 +84,7 @@ async def test_load_and_unload(hass: HomeAssistant, api: aioresponses) -> None:
     assert len(calls) == 1
     await advance(hass, 62)
     assert len(calls) == 2
-    kitchen = hass.states.get("sensor.kitchen_temperature")
+    kitchen = hass.states.get(TEMP)
     assert kitchen and kitchen.state == "22.5"
     for suffix in ("humidity", "battery", "valve_duty_cycle"):
         reading = hass.states.get(f"sensor.kitchen_{suffix}")
@@ -95,6 +95,6 @@ async def test_load_and_unload(hass: HomeAssistant, api: aioresponses) -> None:
     assert len(calls) == 2
     api.get(ROOMS, payload=[KITCHEN])
     assert await hass.config_entries.async_setup(entry.entry_id)
-    kitchen = hass.states.get("sensor.kitchen_temperature")
+    kitchen = hass.states.get(TEMP)
     assert kitchen and kitchen.state == "21.4"
     assert len(calls) == 3

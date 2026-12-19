@@ -9,13 +9,12 @@ from homeassistant.components.climate import (
     HVACMode,
 )
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .client import MAX_TARGET, MIN_TARGET, Room, RoomUpdate
-from .const import CONF_ENABLE_CONTROL
+from .client import MAX_TARGET, MIN_TARGET, RoomUpdate
 from .coordinator import BuildingEntry
-from .room import RoomEntity, async_discover_rooms
+from .room import RoomEntity, async_discover_controls
 
 PARALLEL_UPDATES = 0
 
@@ -25,16 +24,7 @@ async def async_setup_entry(
     entry: BuildingEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    if entry.options.get(CONF_ENABLE_CONTROL) is not True:
-        return
-
-    @callback
-    def add_rooms(rooms: list[Room]) -> None:
-        async_add_entities(
-            Thermostat(entry.runtime_data, room, "thermostat") for room in rooms
-        )
-
-    async_discover_rooms(hass, entry, add_rooms)
+    async_discover_controls(hass, entry, async_add_entities, Thermostat, "thermostat")
 
 
 class Thermostat(RoomEntity, ClimateEntity):
