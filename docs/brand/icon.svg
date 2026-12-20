@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Smart Gulvvarme underfloor heating pipe</title>
+  <path fill="none" stroke="#f46200" stroke-width="14" stroke-linecap="round"
+        d="M7 118
+           l117 -68 a16.97 9.9 0 0 1 24 14
+           l-117 68 a16.97 9.9 0 0 0 24 14
+           l117 -68 a16.97 9.9 0 0 1 24 14
+           l-117 68 a16.97 9.9 0 0 0 24 14
+           l117 -68 a16.97 9.9 0 0 1 24 14 l-149 87"/>
+</svg>

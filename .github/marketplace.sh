@@ -11,7 +11,7 @@ jq -e '
   (.version | test("^[0-9]+\\.[0-9]+\\.[0-9]+(b[0-9]+|\\.dev[0-9]+)?$")) and
   (.codeowners | length > 0) and .documentation and .issue_tracker and .config_flow
 ' "$component/manifest.json"
-for file in __init__.py client/__init__.py config_flow.py sensor.py translations/{en,da}.json; do
+for file in __init__.py client/__init__.py config_flow.py sensor.py brand/icon.png translations/{en,da}.json; do
   git ls-files --error-unmatch "$component/$file"
   test -s "$component/$file"
 done
