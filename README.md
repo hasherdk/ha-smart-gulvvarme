@@ -49,6 +49,10 @@ Hver bygning starter med overvågning. Med **Læse og ændre** kan du vælge
 Åbn rummets termostat for at vælge temperatur og komfortniveau. Komfortniveauet
 bestemmer, hvor varmt gulvet holdes, når rummet har nået den ønskede temperatur.
 
+| Kontrolelementer og sensorer | Termostat og komfortniveau |
+| --- | --- |
+| ![Stue – Kontrolelementer og sensorer](docs/images/stue.jpg) | ![Stue – Termostat og komfortniveau](docs/images/thermostat.jpg) |
+
 **Manuel overstyring ved 0 % stopper varmen i rummet, så længe overstyringen er slået til.**
 Den udløber ikke af sig selv. Slå **Manuel overstyring** fra for at vende tilbage
 til automatisk drift. Varmen kan gå i gang med det samme. Under automatisk drift
