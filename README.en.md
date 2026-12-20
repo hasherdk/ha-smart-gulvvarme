@@ -50,12 +50,12 @@ Open the room thermostat to choose a target temperature and comfort level.
 The comfort level determines how warm the floor stays once the room reaches
 the target temperature.
 
-**An active manual override at 0% stops heating in the room.** It stays in
-effect until you change it. Turn | Room controls and sensors | Thermostat and comfort level |
+| Room controls and sensors | Thermostat and comfort level |
 | --- | --- |
 | ![Stue – Room controls and sensors](docs/images/stue.jpg) | ![Stue – Thermostat and comfort level](docs/images/thermostat.jpg) |
 
-**Manual override** off to resume automatic
+**An active manual override at 0% stops heating in the room.** It stays in
+effect until you change it. Turn **Manual override** off to resume automatic
 operation. Heating can resume immediately. During automatic operation the valve
 can close even while heating is enabled.
 
