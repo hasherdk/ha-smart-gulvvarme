@@ -5,7 +5,7 @@ See [the results in #14](https://github.com/hasherdk/ha-smart-gulvvarme/issues/1
 for observations and limitations. The checklist below documents that test.
 The owner later confirmed all four comfort mappings, including Medium.
 
-1. Follow the [installation and setup guide](../README.md) with a new key limited
+1. Follow the [installation and setup guide](../README.en.md) with a new key limited
    to `buildings:read`. Confirm the installed version after restart. Stop if the
    requested tag is missing or the installed version differs.
 2. Check that the selected building and room list match the app. Confirm that
