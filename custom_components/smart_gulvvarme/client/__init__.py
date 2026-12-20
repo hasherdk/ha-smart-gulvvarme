@@ -34,7 +34,8 @@ class ManualPower:
 
     @property
     def percentage(self) -> int:
-        # A running override must remain distinguishable from heating off.
+        # An active override at exactly 0% turns heating off. Show positive
+        # overrides as at least 1% so rounding never makes them look off.
         minimum = 1 if self.enabled and self.power > 0 else 0
         return max(minimum, round(self.power * 100))
 
