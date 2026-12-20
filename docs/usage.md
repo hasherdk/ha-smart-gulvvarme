@@ -54,14 +54,21 @@ Valve duty cycle shows the fraction of a control period that the valve is open.
 For example, 50% means half the time. The period varies. A reading of 0% can
 occur during automatic operation. It does not imply that heating is switched off.
 
-## Enable room control
+## Room control
 
-1. Use **Reconfigure** to supply a key with **Læse og ændre** (read and write)
-   for the building. Replacing a key preserves the control setting.
-2. On the building entry, choose **Configure → Enable room control** and save.
-   Each room gets a thermostat showing current and target temperatures, humidity
-   and heating activity. Turning the option off returns to monitoring and leaves
-   existing room settings in effect.
+When you add a building, **Enable room control** is checked by default on the
+API key form. Room control requires **Læse og ændre** (read and write) for that
+building. Uncheck the box for **Kun læse** (read only) or if you only want to
+monitor the building. Setup never changes room settings to test access.
+
+Updates, reconfiguration and reauthentication preserve each building's control
+setting. To switch from monitoring to control, use **Reconfigure** if you need
+to replace a read-only key. Then select **Configure → Enable room control** on
+the building entry and save.
+
+Each room gets a thermostat showing current and target temperatures, humidity
+and heating activity. Turning the option off returns to monitoring and leaves
+existing room settings in effect.
 
 Use a thermostat card or standard Home Assistant climate actions.
 

@@ -5,7 +5,7 @@ Smart Gulvvarme is currently marketed exclusively in Denmark.
 
 This unofficial integration shows each room's temperature, humidity, battery
 level and valve duty cycle. You can also check whether the gateway is online.
-Enable room control to change the target temperature, select a comfort level
+With room control, you can change the target temperature, select a comfort level
 and control the valve manually.
 
 <!-- ha-marketplace:exclude-start -->
@@ -36,15 +36,17 @@ https://github.com/hasherdk/ha-smart-gulvvarme
    Choose **Kun læse** (read only) for monitoring or **Læse og ændre** (read and write) for room control.
 2. In Home Assistant, open **Settings → Devices & services → Add integration**.
    Search for **Smart Gulvvarme** and paste the key. Keep your key and backups private.
-3. Choose a building. Home Assistant selects it automatically if the key can access only one.
+3. **Enable room control** is checked by default on the API key form.
+   Room control requires **Læse og ændre**. Uncheck the box if you chose **Kun læse**.
+4. Choose a building. Home Assistant selects it automatically if the key can access only one.
    Repeat setup for each additional building.
 
 Open a room to see its readings. They update every minute.
 
-## Enable room control (optional)
+## Room control
 
-Each building starts in monitoring mode. With **Læse og ændre** access, select
-**Configure** on the building entry, check **Enable room control** and save.
+You can turn room control on or off under **Configure** on the building entry.
+Updates and key replacements preserve your choice.
 
 Open the room thermostat to choose a target temperature and comfort level.
 The comfort level determines how warm the floor stays once the room reaches

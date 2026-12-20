@@ -5,7 +5,7 @@ Smart Gulvvarme is currently marketed exclusively in Denmark, so this guide is w
 
 Med denne uofficielle integration kan du følge temperatur, luftfugtighed,
 batteriniveau og ventilens åbningstid i hvert rum. Du kan også se, om
-gatewayen er online. Slår du rumstyring til, kan du ændre den ønskede
+gatewayen er online. Med rumstyring kan du ændre den ønskede
 temperatur, vælge komfortniveau og styre ventilen manuelt.
 
 <!-- ha-marketplace:exclude-start -->
@@ -36,15 +36,17 @@ https://github.com/hasherdk/ha-smart-gulvvarme
    Vælg **Kun læse** for at følge målingerne eller **Læse og ændre** for også at kunne styre varmen.
 2. Gå til **Indstillinger → Enheder og tjenester → Tilføj integration** i Home Assistant.
    Søg efter **Smart Gulvvarme**, og indsæt nøglen. Hold nøglen og dine sikkerhedskopier private.
-3. Vælg bygningen. Har nøglen kun adgang til én bygning, vælger Home Assistant den automatisk.
+3. **Aktivér rumstyring** er markeret som standard på siden med API-nøglen.
+   Rumstyring kræver **Læse og ændre**. Fjern fluebenet, hvis du har valgt **Kun læse**.
+4. Vælg bygningen. Har nøglen kun adgang til én bygning, vælger Home Assistant den automatisk.
    Gentag opsætningen for hver ekstra bygning.
 
 Åbn et rum for at se målingerne. De opdateres hvert minut.
 
-## Slå rumstyring til (valgfrit)
+## Rumstyring
 
-Hver bygning starter med overvågning. Med **Læse og ændre** kan du vælge
-**Konfigurer** ved bygningen, markere **Aktivér rumstyring** og gemme.
+Du kan slå rumstyring til eller fra under **Konfigurer** ved bygningen.
+Opdateringer og nøgleskift ændrer ikke dit valg.
 
 Åbn rummets termostat for at vælge temperatur og komfortniveau. Komfortniveauet
 bestemmer, hvor varmt gulvet holdes, når rummet har nået den ønskede temperatur.
