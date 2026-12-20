@@ -2,15 +2,15 @@
   "config": {
     "step": {
       "user": {
-        "description": "[Opret en API-nøgle hos Smart Gulvvarme](https://www.smart-gulvvarme.dk/min-konto/noegler).\n\nVælg **Kun læse**, hvis du kun vil følge målingerne. Vil du styre varmen, skal du vælge **Læse og ændre** og aktivere rumstyring i Home Assistant for hver bygning.",
+        "description": "[Opret en API-nøgle hos Smart Gulvvarme]({api_key_url}).\n\nVælg **Kun læse**, hvis du kun vil følge målingerne. Vil du styre varmen, skal du vælge **Læse og ændre** og aktivere rumstyring i Home Assistant for hver bygning.",
         "data": {"api_key": "API-nøgle"}
       },
       "reconfigure": {
-        "description": "Indtast en ny nøgle med adgang til denne bygning. [Opret en API-nøgle hos Smart Gulvvarme](https://www.smart-gulvvarme.dk/min-konto/noegler).\n\nVælg **Kun læse**, hvis du kun vil følge målingerne. Vil du styre varmen, skal du vælge **Læse og ændre** og aktivere rumstyring i Home Assistant for hver bygning.",
+        "description": "Indtast en ny nøgle med adgang til denne bygning. [Opret en API-nøgle hos Smart Gulvvarme]({api_key_url}).\n\nVælg **Kun læse**, hvis du kun vil følge målingerne. Vil du styre varmen, skal du vælge **Læse og ændre** og aktivere rumstyring i Home Assistant for hver bygning.",
         "data": {"api_key": "Ny API-nøgle"}
       },
       "reauth_confirm": {
-        "description": "Smart Gulvvarme afviste den nuværende API-nøgle. Indtast en ny nøgle med adgang til denne bygning. [Opret en API-nøgle hos Smart Gulvvarme](https://www.smart-gulvvarme.dk/min-konto/noegler).\n\nVælg **Kun læse**, hvis du kun vil følge målingerne. Vil du styre varmen, skal du vælge **Læse og ændre** og aktivere rumstyring i Home Assistant for hver bygning.",
+        "description": "Smart Gulvvarme afviste den nuværende API-nøgle. Indtast en ny nøgle med adgang til denne bygning. [Opret en API-nøgle hos Smart Gulvvarme]({api_key_url}).\n\nVælg **Kun læse**, hvis du kun vil følge målingerne. Vil du styre varmen, skal du vælge **Læse og ændre** og aktivere rumstyring i Home Assistant for hver bygning.",
         "data": {"api_key": "Ny API-nøgle"}
       },
       "never_connected": {

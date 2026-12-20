@@ -143,7 +143,7 @@ jobs:
           fi
 
   dry-run:
-    needs: [python, hassfest, hacs, audit, codeql, marketplace]
+    needs: &release_checks [python, hassfest, hacs, audit, codeql, marketplace]
     if: >-
       github.repository == 'hasherdk/ha-smart-gulvvarme' && github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_dispatch' && !inputs.publish &&
@@ -164,7 +164,7 @@ jobs:
           git show --stat HEAD
 
   release:
-    needs: [python, hassfest, hacs, audit, codeql, marketplace]
+    needs: *release_checks
     if: >-
       github.repository == 'hasherdk/ha-smart-gulvvarme' && github.ref == 'refs/heads/main' &&
       ((github.event_name == 'workflow_dispatch' && inputs.publish &&

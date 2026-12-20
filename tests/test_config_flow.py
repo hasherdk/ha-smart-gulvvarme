@@ -1,14 +1,12 @@
 """Guided discovery through Home Assistant."""
 
-import re
-
 import pytest
 from aioresponses import aioresponses
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from .helpers import BUILDING, BUILDINGS, HOME, KEY, ROOMS
+from .helpers import BUILDING, BUILDINGS, HOME, KEY, ROOMS, assert_key_guidance
 
 
 async def test_discover(hass: HomeAssistant, api: aioresponses) -> None:
@@ -66,16 +64,14 @@ async def test_setup_translations(
     )
     prefix = "component.smart_gulvvarme.config."
     assert strings[prefix + "step.user.data.api_key"] == label
-    description = strings[prefix + "step.user.description"]
-    assert re.findall(r"\[[^]]+\]\(([^)]+)\)", description) == [
-        "https://www.smart-gulvvarme.dk/min-konto/noegler"
-    ]
-    for choice in (
-        ("Kun læse", "Læse og ændre")
-        if language == "da"
-        else ("Read only", "Read and write")
-    ):
-        assert choice in description
+    form = await hass.config_entries.flow.async_init(
+        "smart_gulvvarme", context={"source": SOURCE_USER}
+    )
+    assert_key_guidance(
+        language,
+        strings[prefix + "step.user.description"],
+        form["description_placeholders"],
+    )
     assert "buildings:" not in strings[prefix + "error.invalid_auth"]
     assert strings[prefix + "abort.already_configured"]
     assert strings[prefix + "step.never_connected.description"]

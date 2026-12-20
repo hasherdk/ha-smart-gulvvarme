@@ -2,7 +2,12 @@
 
 import pytest
 from aioresponses import aioresponses
-from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    SOURCE_RECONFIGURE,
+    SOURCE_USER,
+    ConfigEntry,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry
@@ -15,9 +20,11 @@ from .helpers import (
     HOME,
     KEY,
     KITCHEN,
+    PERMISSIONS,
     ROOMS,
     TEMP,
     advance,
+    assert_key_guidance,
 )
 
 NEW_KEY = "synthetic-replacement"
@@ -93,7 +100,7 @@ async def test_failed_reauth(
     ("language", "label"), [("en", "New API key"), ("da", "Ny API-nøgle")]
 )
 async def test_key_replacement_translations(
-    hass: HomeAssistant, language: str, label: str
+    hass: HomeAssistant, configured: ConfigEntry, language: str, label: str
 ) -> None:
     from homeassistant.helpers.translation import async_get_translations
 
@@ -101,13 +108,21 @@ async def test_key_replacement_translations(
         hass, language, "config", {"smart_gulvvarme"}
     )
     prefix = "component.smart_gulvvarme.config."
-    for step in ("reconfigure", "reauth_confirm"):
+    for source, step in (
+        (SOURCE_RECONFIGURE, "reconfigure"),
+        (SOURCE_REAUTH, "reauth_confirm"),
+    ):
+        form = await hass.config_entries.flow.async_init(
+            configured.domain,
+            context={"source": source, "entry_id": configured.entry_id},
+        )
+        assert form["step_id"] == step
         assert strings[f"{prefix}step.{step}.data.api_key"] == label
-        description = strings[f"{prefix}step.{step}.description"]
-        assert (
-            "Læse og ændre" if language == "da" else "Read and write"
-        ) in description
-        assert "buildings:" not in description
+        assert_key_guidance(
+            language,
+            strings[f"{prefix}step.{step}.description"],
+            form["description_placeholders"],
+        )
     assert strings[prefix + "error.no_access"]
 
 
@@ -199,7 +214,7 @@ async def test_control_translations(
     )
     prefix = "component.smart_gulvvarme.options.step.init."
     assert strings[prefix + "data.enable_control"] == label
-    permission = "Læse og ændre" if language == "da" else "Read and write"
+    _, permission = PERMISSIONS[language]
     assert permission in strings[prefix + "description"]
     errors = await async_get_translations(
         hass, language, "exceptions", {"smart_gulvvarme"}

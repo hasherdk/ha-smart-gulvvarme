@@ -56,8 +56,8 @@ occur during automatic operation. It does not imply that heating is switched off
 
 ## Enable room control
 
-1. Use **Reconfigure** to supply a key with both `buildings:read` and
-   `buildings:write` for the building. Replacing a key preserves the control setting.
+1. Use **Reconfigure** to supply a key with **Læse og ændre** (read and write)
+   for the building. Replacing a key preserves the control setting.
 2. On the building entry, choose **Configure → Enable room control** and save.
    Each room gets a thermostat showing current and target temperatures, humidity
    and heating activity. Turning the option off returns to monitoring and leaves
@@ -113,8 +113,8 @@ room control or restarting Home Assistant leaves the vendor settings in effect.
 
 | Symptom | What to check |
 | --- | --- |
-| Change denied | Check `buildings:write` for the building. A read-only key can still monitor it. |
-| Key rejected | Check for a revoked key or missing `buildings:read` permission. Replace the key as described above. |
+| Change denied | Check that the key has **Læse og ændre** (read and write) for the building. **Kun læse** (read only) still allows monitoring. |
+| Key rejected | Check that the key is active and has **Kun læse** (read only) or **Læse og ændre** (read and write) for the building. Replace the key as described above. |
 | No buildings or missing building | Check which buildings the key can access in Smart Gulvvarme. |
 | Gateway has never connected | Check gateway power and internet. Finish setup and wait for first contact. |
 | Gateway disconnected | The cloud reports a silent gateway. Check last contact. Room values stay unavailable until communication resumes. |

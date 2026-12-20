@@ -88,6 +88,9 @@ class SmartGulvvarmeConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id=step_id,
             errors=errors,
+            description_placeholders={
+                "api_key_url": "https://www.smart-gulvvarme.dk/min-konto/noegler"
+            },
             data_schema=probatio.Schema(
                 {
                     probatio.Required(CONF_API_KEY): TextSelector(

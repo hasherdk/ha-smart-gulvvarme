@@ -2,15 +2,15 @@
   "config": {
     "step": {
       "user": {
-        "description": "[Create an API key at Smart Gulvvarme](https://www.smart-gulvvarme.dk/min-konto/noegler).\n\nChoose **Read only** for monitoring. To control heating, choose **Read and write** and enable room control in Home Assistant for each building.",
+        "description": "[Create an API key at Smart Gulvvarme]({api_key_url}).\n\nChoose **Read only** for monitoring. To control heating, choose **Read and write** and enable room control in Home Assistant for each building.",
         "data": {"api_key": "API key"}
       },
       "reconfigure": {
-        "description": "Enter a new key with access to this building. [Create an API key at Smart Gulvvarme](https://www.smart-gulvvarme.dk/min-konto/noegler).\n\nChoose **Read only** for monitoring. To control heating, choose **Read and write** and enable room control in Home Assistant for each building.",
+        "description": "Enter a new key with access to this building. [Create an API key at Smart Gulvvarme]({api_key_url}).\n\nChoose **Read only** for monitoring. To control heating, choose **Read and write** and enable room control in Home Assistant for each building.",
         "data": {"api_key": "New API key"}
       },
       "reauth_confirm": {
-        "description": "Smart Gulvvarme rejected the current API key. Enter a new key with access to this building. [Create an API key at Smart Gulvvarme](https://www.smart-gulvvarme.dk/min-konto/noegler).\n\nChoose **Read only** for monitoring. To control heating, choose **Read and write** and enable room control in Home Assistant for each building.",
+        "description": "Smart Gulvvarme rejected the current API key. Enter a new key with access to this building. [Create an API key at Smart Gulvvarme]({api_key_url}).\n\nChoose **Read only** for monitoring. To control heating, choose **Read and write** and enable room control in Home Assistant for each building.",
         "data": {"api_key": "New API key"}
       },
       "never_connected": {
