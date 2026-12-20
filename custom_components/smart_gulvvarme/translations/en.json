@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "description": "[Create an API key at Smart Gulvvarme]({api_key_url}).\n\nChoose **Read only** for monitoring. To control heating, choose **Read and write** and enable room control in Home Assistant for each building.",
-        "data": {"api_key": "API key"}
+        "description": "[Create an API key at Smart Gulvvarme]({api_key_url}).\n\nRoom control requires an API key with **Read and write** access. For monitoring only, choose **Read only** and uncheck **Enable room control**.",
+        "data": {"api_key": "API key", "enable_control": "Enable room control"}
       },
       "reconfigure": {
         "description": "Enter a new key with access to this building. [Create an API key at Smart Gulvvarme]({api_key_url}).\n\nChoose **Read only** for monitoring. To control heating, choose **Read and write** and enable room control in Home Assistant for each building.",

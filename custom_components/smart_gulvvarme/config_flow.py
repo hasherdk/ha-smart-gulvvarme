@@ -1,4 +1,4 @@
-"""Discover buildings using a read-only key."""
+"""Discover buildings and configure room control."""
 
 from typing import Any
 
@@ -26,6 +26,7 @@ class SmartGulvvarmeConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up monitoring for a building."""
 
     VERSION = 1
+    _enable_control = True
 
     @staticmethod
     @callback
@@ -62,6 +63,10 @@ class SmartGulvvarmeConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors = {}
         if user_input is not None:
+            if entry is None:
+                self._enable_control = user_input.get(
+                    CONF_ENABLE_CONTROL, self._enable_control
+                )
             self._key = user_input[CONF_API_KEY]
             client = SmartGulvvarmeClient(async_get_clientsession(self.hass), self._key)
             try:
@@ -85,19 +90,22 @@ class SmartGulvvarmeConfigFlow(ConfigFlow, domain=DOMAIN):
                     return await self.async_step_building()
                 else:
                     errors["base"] = "no_buildings"
+        fields: dict[Any, Any] = {
+            probatio.Required(CONF_API_KEY): TextSelector(
+                TextSelectorConfig(type=TextSelectorType.PASSWORD)
+            )
+        }
+        if entry is None:
+            fields[
+                probatio.Required(CONF_ENABLE_CONTROL, default=self._enable_control)
+            ] = bool
         return self.async_show_form(
             step_id=step_id,
             errors=errors,
             description_placeholders={
                 "api_key_url": "https://www.smart-gulvvarme.dk/min-konto/noegler"
             },
-            data_schema=probatio.Schema(
-                {
-                    probatio.Required(CONF_API_KEY): TextSelector(
-                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
-                    )
-                }
-            ),
+            data_schema=probatio.Schema(fields),
         )
 
     async def async_step_building(
@@ -134,6 +142,7 @@ class SmartGulvvarmeConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title=self._names[identifier],
             data={CONF_API_KEY: self._key, CONF_BUILDING_ID: identifier},
+            options={CONF_ENABLE_CONTROL: self._enable_control},
         )
 
 

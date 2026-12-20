@@ -163,11 +163,7 @@ async def test_read_only_key_replaced_after_denial(
     )
     await hass.async_block_till_done()
     entry = result["result"]
-    assert hass.states.get(CLIMATE) is None
-    options = hass.config_entries.options
-    result = await options.async_init(entry.entry_id)
-    await options.async_configure(result["flow_id"], {"enable_control": True})
-    await hass.async_block_till_done()
+    assert hass.states.get(CLIMATE) is not None
     assert all(method == "GET" for method, url in write_api.requests)
 
     write_api.patch(ROOM_URL, status=403)

@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "description": "[Opret en API-nøgle hos Smart Gulvvarme]({api_key_url}).\n\nVælg **Kun læse**, hvis du kun vil følge målingerne. Vil du styre varmen, skal du vælge **Læse og ændre** og aktivere rumstyring i Home Assistant for hver bygning.",
-        "data": {"api_key": "API-nøgle"}
+        "description": "[Opret en API-nøgle hos Smart Gulvvarme]({api_key_url}).\n\nRumstyring kræver en API-nøgle med **Læse og ændre**. Hvis du kun vil følge målingerne, skal du vælge **Kun læse** og fjerne markeringen i **Aktivér rumstyring**.",
+        "data": {"api_key": "API-nøgle", "enable_control": "Aktivér rumstyring"}
       },
       "reconfigure": {
         "description": "Indtast en ny nøgle med adgang til denne bygning. [Opret en API-nøgle hos Smart Gulvvarme]({api_key_url}).\n\nVælg **Kun læse**, hvis du kun vil følge målingerne. Vil du styre varmen, skal du vælge **Læse og ændre** og aktivere rumstyring i Home Assistant for hver bygning.",
