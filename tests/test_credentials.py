@@ -8,7 +8,17 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry
 from yarl import URL
 
-from .helpers import BUILDING, BUILDINGS, HOME, KEY, KITCHEN, ROOMS, advance
+from .helpers import (
+    BUILDING,
+    BUILDINGS,
+    CLIMATE,
+    HOME,
+    KEY,
+    KITCHEN,
+    ROOMS,
+    TEMP,
+    advance,
+)
 
 NEW_KEY = "synthetic-replacement"
 
@@ -103,8 +113,7 @@ async def test_recover_revoked_key(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     registry = entity_registry.async_get(hass)
-    entity_id = "sensor.smart_gulvvarme_kitchen_temperature"
-    original = registry.async_get(entity_id)
+    original = registry.async_get(TEMP)
     assert original and original.device_id
     flow = hass.config_entries.flow
     api.get(ROOMS, exception=TimeoutError(KEY))
@@ -125,13 +134,13 @@ async def test_recover_revoked_key(
         assert (
             api.requests["GET", URL(url)][-1].kwargs["headers"]["x-api-key"] == NEW_KEY
         )
-    current = registry.async_get(entity_id)
+    current = registry.async_get(TEMP)
     assert (
         current
         and current.id == original.id
         and current.device_id == original.device_id
     )
-    state = hass.states.get(entity_id)
+    state = hass.states.get(TEMP)
     assert state and state.state == "22.7"
     assert KEY not in caplog.text
     assert NEW_KEY not in caplog.text
@@ -150,22 +159,22 @@ async def test_control_opt_in(
     hass: HomeAssistant, api: aioresponses, configured: ConfigEntry
 ) -> None:
     registry = entity_registry.async_get(hass)
-    sensor = "sensor.smart_gulvvarme_kitchen_temperature"
-    thermostat = "climate.smart_gulvvarme_kitchen"
-    original = registry.async_get(sensor)
+    original = registry.async_get(TEMP)
     assert original and original.device_id
-    assert hass.states.get(thermostat) is None
+    assert hass.states.get(CLIMATE) is None
+    assert not hass.states.async_entity_ids("switch")
+    assert not hass.states.async_entity_ids("number")
     api.get(ROOMS, payload=[{**KITCHEN, "hvac_mode": "heat"}], repeat=True)
     for enabled in (True, False, True):
         await set_control(hass, configured, enabled)
         assert configured.unique_id == HOME["id"]
-        current = registry.async_get(sensor)
+        current = registry.async_get(TEMP)
         assert (
             current
             and current.id == original.id
             and current.device_id == original.device_id
         )
-        state = hass.states.get(thermostat)
+        state = hass.states.get(CLIMATE)
         if enabled:
             assert state and state.state == "heat"
         else:

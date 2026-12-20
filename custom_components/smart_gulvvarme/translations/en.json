@@ -43,6 +43,12 @@
     "write_failed": {"message": "Smart Gulvvarme could not confirm the change. Check the room settings before trying again."}
   },
   "entity": {
+    "switch": {
+      "manual_override": {"name": "Manual override"}
+    },
+    "number": {
+      "manual_duty_cycle": {"name": "Manual duty cycle"}
+    },
     "climate": {
       "thermostat": {
         "state_attributes": {

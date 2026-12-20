@@ -6,9 +6,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from yarl import URL
 
-from .helpers import ROOMS, advance
+from .helpers import CLIMATE, ROOMS, advance
 from .test_climate import (
-    CLIMATE,
     CONTROLLED,
     ROOM_URL,
     controlled,  # noqa: F401

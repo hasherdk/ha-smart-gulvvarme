@@ -4,11 +4,10 @@ from aioresponses import aioresponses
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 
-from .helpers import BUILDING, BUILDINGS, HOME, KEY, KITCHEN, ROOMS, advance
+from .helpers import BUILDING, BUILDINGS, HOME, KEY, KITCHEN, ROOMS, TEMP, advance
 
 CONNECTED = "binary_sensor.smart_gulvvarme_home_gateway"
 CONTACT = "sensor.smart_gulvvarme_home_last_gateway_contact"
-TEMP = "sensor.smart_gulvvarme_kitchen_temperature"
 
 
 async def test_gateway_outage(hass: HomeAssistant, api: aioresponses) -> None:
@@ -51,7 +50,7 @@ async def test_gateway_outage(hass: HomeAssistant, api: aioresponses) -> None:
     await advance(hass, 255)
     assert hass.states.is_state(CONNECTED, "on")
     assert hass.states.is_state(TEMP, "22.7")
-    assert hass.states.is_state("sensor.smart_gulvvarme_kitchen_valve_duty_cycle", "0")
+    assert hass.states.is_state("sensor.kitchen_valve_duty_cycle", "0")
 
 
 async def test_never_connected(hass: HomeAssistant, api: aioresponses) -> None:

@@ -2,7 +2,8 @@
 
 Monitor your underfloor heating in English or Danish. Version 0.1.0 is
 read-only. Starting with 0.2.0, you can also enable thermostats per building.
-New and upgraded installations start in monitoring mode. Setup, polling and key
+Version 0.3.0 adds manual controls to rooms with control enabled. New buildings
+start in monitoring mode. Setup, polling and key
 replacement use only HTTPS GET requests, even with a write-capable key.
 
 ## Install from Marketplace
@@ -48,6 +49,19 @@ Home Assistant area. New rooms appear automatically. An absent room remains
 unavailable and can return with the same identity. Renaming a room preserves
 its entity IDs and your custom names.
 
+Room devices use the room name from Smart Gulvvarme. Home Assistant generates
+new entity IDs using your language and [entity ID format](https://www.home-assistant.io/docs/configuration/customizing-entities/#changing-the-entity-id-format-for-new-entities).
+For example, Office can have `sensor.office_temperature`. Assigning the device
+to an area leaves existing IDs unchanged. A thermostat added later may include
+the area, giving `climate.upstairs_office` or even `climate.office_office` if
+the area is also called Office. Duplicate names can produce a suffix like `_2`.
+
+Upgrading from 0.2.0 removes the Smart Gulvvarme prefix from default room
+device names. Your entity IDs, custom names and areas stay in place. No action
+is required. To change an ID, edit it in the entity's settings or regenerate
+IDs from the device page. Check automations, scripts and dashboards for
+references to the old IDs and update them as needed.
+
 | Device | Enabled by default | Optional diagnostics |
 | --- | --- | --- |
 | Building | Gateway connectivity, last gateway contact | — |
@@ -61,7 +75,7 @@ Valve duty cycle shows the fraction of a control period that the valve is open.
 For example, 50% means half the time. The period varies. A reading of 0% can
 occur during automatic operation. It does not imply that heating is switched off.
 
-## Enable room control (0.2.0)
+## Enable room control
 
 1. Use **Reconfigure** to supply a key with both `buildings:read` and
    `buildings:write` for the building. Replacing a key preserves the control setting.
@@ -82,6 +96,39 @@ Use a thermostat card or standard Home Assistant climate actions.
 Smart Gulvvarme confirms changes and manages heating. Activity can take time
 to change. Later edits in the app appear on refresh. Home Assistant never
 tests permission by sending a command or retries a failed command automatically.
+
+### Manual override (0.3.0)
+
+Each controlled room also has a **Manual override** switch and a **Manual duty
+cycle** number. Choose a whole percentage from 0 to 100. With the switch off,
+this prepares a setting without interrupting automatic operation. With it on,
+the change takes effect immediately. Turning the switch on uses the selected
+percentage, which defaults to 0% if Smart Gulvvarme supplies no value.
+
+| Manual override | Manual duty cycle | What to expect |
+| --- | --- | --- |
+| Off | Any | Automatic operation. The thermostat can show Heat and Idle even at 0% actual valve duty cycle. |
+| On | 0% | Heating is off. Choosing Off on the thermostat also sets this combination. |
+| On | Above 0% | Fixed duty cycle. Check the thermostat for reported activity and the valve duty cycle sensor for actual output. |
+
+**Turning the switch off or choosing Heat restores automatic operation.
+Heating can resume immediately.** Home Assistant sets no expiry. Disabling
+room control or restarting Home Assistant leaves the vendor settings in effect.
+
+#### Beta check for saved percentages
+
+1. Choose a room in automatic operation where you can safely test a short
+   override. Note the original settings and keep the vendor app available.
+2. With **Manual override** off, choose a different, safe nonzero percentage.
+   Wait for the next refresh (about a minute). Check that the switch stays
+   off and the selected percentage remains unchanged.
+3. Reload the building entry and check both controls again. Home Assistant
+   relies on Smart Gulvvarme to retain the percentage. If it changes or
+   resets, leave the switch off and report the before and after values.
+4. If safe, turn the switch on and verify the percentage in the app. Turn
+   the switch off again, check the selection after another refresh and
+   reload, then restore the original settings. Confirm automatic operation
+   in the app before leaving the room.
 
 ## Troubleshooting
 

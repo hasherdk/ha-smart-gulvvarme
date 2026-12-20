@@ -4,9 +4,11 @@ from collections.abc import Callable
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .client import Room
+from .const import CONF_ENABLE_CONTROL
 from .coordinator import BuildingCoordinator, BuildingEntry
 
 
@@ -38,7 +40,7 @@ def async_discover_rooms(
 
 
 def _room_name(room: Room) -> str:
-    return f"Smart Gulvvarme {room.name or room.id}"
+    return room.name or room.id
 
 
 class RoomEntity(CoordinatorEntity[BuildingCoordinator]):
@@ -65,3 +67,21 @@ class RoomEntity(CoordinatorEntity[BuildingCoordinator]):
     @property
     def room(self) -> Room:
         return self.coordinator.data[self.room_id]
+
+
+@callback
+def async_discover_controls(
+    hass: HomeAssistant,
+    entry: BuildingEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+    entity_type: type[RoomEntity],
+    key: str,
+) -> None:
+    if entry.options.get(CONF_ENABLE_CONTROL) is not True:
+        return
+
+    @callback
+    def add_rooms(rooms: list[Room]) -> None:
+        async_add_entities(entity_type(entry.runtime_data, room, key) for room in rooms)
+
+    async_discover_rooms(hass, entry, add_rooms)

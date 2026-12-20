@@ -6,8 +6,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from yarl import URL
 
-from .helpers import ROOMS, advance
-from .test_climate import CLIMATE, CONTROLLED, ROOM_URL, controlled  # noqa: F401
+from .helpers import CLIMATE, ROOMS, advance
+from .test_climate import CONTROLLED, ROOM_URL, controlled  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("controlled")
 

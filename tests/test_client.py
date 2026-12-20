@@ -111,7 +111,7 @@ async def test_room_percentages(api: aioresponses) -> None:
                 "current_humidity": 47.5,
                 "sensor": {"id": "a", "batt": 91},
                 "power": 0.5,
-                "manual_power": 0,
+                "manual_power": {"enabled": False, "power": 0},
             },
             {"id": "hall", "sensor": None, "power": 0},
             {"id": "bed", "power": 1},
@@ -145,4 +145,15 @@ async def test_invalid_target(api: aioresponses, target: float) -> None:
         with pytest.raises(ApiError):
             await client.update_room(
                 "house-a", room, RoomUpdate(target_temperature=target)
+            )
+
+
+async def test_conflicting_controls(api: aioresponses) -> None:
+    api.get(ROOMS, payload=[{**KITCHEN, "hvac_modes": ["heat", "off"]}])
+    async with ClientSession() as session:
+        client = SmartGulvvarmeClient(session, KEY)
+        [room] = await client.rooms("house-a")
+        with pytest.raises(ApiError):
+            await client.update_room(
+                "house-a", room, RoomUpdate(hvac_mode="heat", manual_enabled=True)
             )

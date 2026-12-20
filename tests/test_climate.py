@@ -10,9 +10,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from yarl import URL
 
-from .helpers import BUILDING, HOME, KEY, KITCHEN, ROOMS, advance
+from .helpers import BUILDING, CLIMATE, HOME, KEY, KITCHEN, ROOMS, advance
 
-CLIMATE = "climate.smart_gulvvarme_kitchen"
 ROOM_URL = f"{ROOMS}/room-a"
 CONTROLLED = {
     **KITCHEN,
@@ -151,7 +150,7 @@ async def test_read_only_key_replaced_after_denial(
 ) -> None:
     from homeassistant.config_entries import SOURCE_RECONFIGURE
 
-    from .helpers import BUILDINGS
+    from .helpers import BUILDINGS, CLIMATE
 
     write_api.get(BUILDINGS, payload=[HOME], repeat=True)
     write_api.get(BUILDING, payload=HOME, repeat=True)
@@ -222,7 +221,7 @@ async def test_partial_confirmation(
     assert state.attributes["hvac_modes"] == ["heat", "off"]
     assert state.attributes["preset_mode"] == "low"
     assert state.attributes["preset_modes"] == ["none", "low", "medium", "high"]
-    battery = "sensor.smart_gulvvarme_kitchen_battery"
+    battery = "sensor.kitchen_battery"
     assert hass.states.is_state(battery, "91")
 
     write_api.patch(

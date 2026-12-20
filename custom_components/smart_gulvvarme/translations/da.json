@@ -43,6 +43,12 @@
     "write_failed": {"message": "Smart Gulvvarme kunne ikke bekræfte ændringen. Kontrollér rummets indstillinger, før du prøver igen."}
   },
   "entity": {
+    "switch": {
+      "manual_override": {"name": "Manuel overstyring"}
+    },
+    "number": {
+      "manual_duty_cycle": {"name": "Manuel åbningsandel"}
+    },
     "climate": {
       "thermostat": {
         "state_attributes": {
