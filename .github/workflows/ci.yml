@@ -4,11 +4,9 @@ on:
     inputs:
       candidate:
         description: Tested pre-release tag (e.g. 0.1.0b1)
-        required: true
         type: string
       version:
         description: Stable version (e.g. 0.1.0)
-        required: true
         type: string
       publish:
         description: Publish stable release after checks pass
@@ -46,15 +44,24 @@ jobs:
 
   hassfest:
     name: Hassfest
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/github/workspace:ro" \
-            ghcr.io/home-assistant/hassfest@sha256:21979164a54e845adcc8e9683fa8c58c88e5ded5ea2d9ae47c64e92c8fa041f5
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    name: HACS
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hacs/action@main
+        with:
+          category: integration
+          comment: "false"
 
   audit:
     name: Dependency audit
@@ -97,6 +104,14 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Reject incomplete stable release requests
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          (inputs.publish || inputs.candidate != '' || inputs.version != '') &&
+          (inputs.candidate == '' || inputs.version == '')
+        run: |
+          echo "::error::Stable releases require both a candidate and a version."
+          exit 1
       - run: bash .github/marketplace.sh
       - name: Rehearse first beta and stable promotion without credentials
         run: |
@@ -128,10 +143,11 @@ jobs:
           fi
 
   dry-run:
-    needs: [python, hassfest, audit, codeql, marketplace]
+    needs: [python, hassfest, hacs, audit, codeql, marketplace]
     if: >-
       github.repository == 'hasherdk/ha-smart-gulvvarme' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && !inputs.publish
+      github.event_name == 'workflow_dispatch' && !inputs.publish &&
+      inputs.candidate != '' && inputs.version != ''
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -148,10 +164,11 @@ jobs:
           git show --stat HEAD
 
   release:
-    needs: [python, hassfest, audit, codeql, marketplace]
+    needs: [python, hassfest, hacs, audit, codeql, marketplace]
     if: >-
       github.repository == 'hasherdk/ha-smart-gulvvarme' && github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+      ((github.event_name == 'workflow_dispatch' && inputs.publish &&
+        inputs.candidate != '' && inputs.version != '') ||
        (github.event_name == 'push' && needs.marketplace.outputs.changed == 'true'))
     runs-on: ubuntu-26.04
     concurrency: marketplace-release
