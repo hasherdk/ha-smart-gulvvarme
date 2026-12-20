@@ -1,6 +1,8 @@
 """Synthetic vendor data for the simulated service."""
 
 import asyncio
+import re
+from collections.abc import Mapping
 from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
@@ -18,6 +20,26 @@ HOME = {
 BUILDING = f"{BUILDINGS}/house-a"
 ROOMS = f"{BUILDING}/rooms"
 KITCHEN = {"id": "room-a", "name": "Kitchen", "current_temperature": 21.4}
+
+
+PERMISSIONS = {
+    "da": ("Kun læse", "Læse og ændre"),
+    "en": ("Read only", "Read and write"),
+}
+
+
+def assert_key_guidance(
+    language: str, template: str, placeholders: Mapping[str, str] | None
+) -> None:
+    """Check the rendered key link and both vendor permission choices."""
+    assert "https://" not in template
+    description = template.format(**(placeholders or {}))
+    assert re.findall(r"\[[^]]+\]\(([^)]+)\)", description) == [
+        "https://www.smart-gulvvarme.dk/min-konto/noegler"
+    ]
+    for choice in PERMISSIONS[language]:
+        assert choice in description
+    assert "buildings:" not in description
 
 
 async def advance(hass: HomeAssistant, seconds: int) -> None:

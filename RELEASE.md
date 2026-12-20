@@ -17,11 +17,17 @@ by link, connect GitHub for automatic update checks and allow up to
 Protect main with required PR reviews and CI checks. The workflow assumes
 only reviewed changes reach main. Keep release tags protected from edits.
 
+Require Python, Hassfest, HACS, Dependency audit, CodeQL analysis and
+Marketplace for merges, stable rehearsals and publication. HACS and
+Hassfest run on pull requests, pushes to main, daily and on manual runs.
+If either fails, fix the failure before proceeding.
+
+* To validate without a release, select **Actions → CI → Run workflow**,
+  leave both text fields blank and keep **Publish** unchecked.
 * Pull requests run Marketplace layout checks and a local rehearsal with
   disposable tags. They have no publication job.
 * A main push changing the integration or hacs.json publishes a GitHub
-  pre-release after Python, Hassfest, dependency audit, CodeQL and Marketplace
-  pass. Markdown and reStructuredText changes alone do not count.
+  pre-release once all six checks pass. Markdown and reStructuredText changes alone do not count.
   Betas start at 0.1.0b1. After each stable release, the next beta targets
   the next patch until the maintainer selects the actual stable version.
 * Install a specific beta, restart Home Assistant and record the tag, commit

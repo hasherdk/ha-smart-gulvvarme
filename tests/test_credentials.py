@@ -2,7 +2,12 @@
 
 import pytest
 from aioresponses import aioresponses
-from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    SOURCE_RECONFIGURE,
+    SOURCE_USER,
+    ConfigEntry,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry
@@ -15,9 +20,11 @@ from .helpers import (
     HOME,
     KEY,
     KITCHEN,
+    PERMISSIONS,
     ROOMS,
     TEMP,
     advance,
+    assert_key_guidance,
 )
 
 NEW_KEY = "synthetic-replacement"
@@ -30,7 +37,9 @@ async def configured(hass: HomeAssistant, api: aioresponses) -> ConfigEntry:
     api.get(ROOMS, payload=[KITCHEN])
     flow = hass.config_entries.flow
     result = await flow.async_init(
-        "smart_gulvvarme", context={"source": SOURCE_USER}, data={"api_key": KEY}
+        "smart_gulvvarme",
+        context={"source": SOURCE_USER},
+        data={"api_key": KEY, "enable_control": False},
     )
     result = await flow.async_configure(result["flow_id"], {"building_id": HOME["id"]})
     await hass.async_block_till_done()
@@ -53,6 +62,7 @@ async def test_rotation(
     assert result["reason"] == "reconfigure_successful"
     await hass.async_block_till_done()
     assert hass.config_entries.async_entries(configured.domain) == [configured]
+    assert configured.options == {"enable_control": False}
     assert configured.unique_id == HOME["id"]
     assert configured.data == {"api_key": NEW_KEY, "building_id": HOME["id"]}
 
@@ -93,7 +103,7 @@ async def test_failed_reauth(
     ("language", "label"), [("en", "New API key"), ("da", "Ny API-nøgle")]
 )
 async def test_key_replacement_translations(
-    hass: HomeAssistant, language: str, label: str
+    hass: HomeAssistant, configured: ConfigEntry, language: str, label: str
 ) -> None:
     from homeassistant.helpers.translation import async_get_translations
 
@@ -101,8 +111,23 @@ async def test_key_replacement_translations(
         hass, language, "config", {"smart_gulvvarme"}
     )
     prefix = "component.smart_gulvvarme.config."
-    for step in ("reconfigure", "reauth_confirm"):
+    for source, step in (
+        (SOURCE_RECONFIGURE, "reconfigure"),
+        (SOURCE_REAUTH, "reauth_confirm"),
+    ):
+        form = await hass.config_entries.flow.async_init(
+            configured.domain,
+            context={"source": source, "entry_id": configured.entry_id},
+        )
+        assert form["step_id"] == step
+        assert form["data_schema"] is not None
+        assert form["data_schema"]({"api_key": NEW_KEY}) == {"api_key": NEW_KEY}
         assert strings[f"{prefix}step.{step}.data.api_key"] == label
+        assert_key_guidance(
+            language,
+            strings[f"{prefix}step.{step}.description"],
+            form["description_placeholders"],
+        )
     assert strings[prefix + "error.no_access"]
 
 
@@ -129,6 +154,7 @@ async def test_recover_revoked_key(
     api.get(ROOMS, payload=[{**KITCHEN, "current_temperature": 22.7}])
     result = await flow.async_configure(prompt["flow_id"], {"api_key": NEW_KEY})
     assert result["reason"] == "reauth_successful"
+    assert configured.options == {"enable_control": False}
     await hass.async_block_till_done()
     for url in (BUILDINGS, BUILDING, ROOMS):
         assert (
@@ -194,4 +220,12 @@ async def test_control_translations(
     )
     prefix = "component.smart_gulvvarme.options.step.init."
     assert strings[prefix + "data.enable_control"] == label
-    assert "buildings:write" in strings[prefix + "description"]
+    _, permission = PERMISSIONS[language]
+    assert permission in strings[prefix + "description"]
+    errors = await async_get_translations(
+        hass, language, "exceptions", {"smart_gulvvarme"}
+    )
+    assert (
+        permission
+        in errors["component.smart_gulvvarme.exceptions.write_denied.message"]
+    )

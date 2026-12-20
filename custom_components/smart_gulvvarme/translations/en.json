@@ -2,15 +2,15 @@
   "config": {
     "step": {
       "user": {
-        "description": "Create an API key with buildings:read access under My account on the Smart Gulvvarme website.",
-        "data": {"api_key": "API key"}
+        "description": "[Create an API key at Smart Gulvvarme]({api_key_url}).\n\nRoom control requires an API key with **Read and write** access. For monitoring only, choose **Read only** and uncheck **Enable room control**.",
+        "data": {"api_key": "API key", "enable_control": "Enable room control"}
       },
       "reconfigure": {
-        "description": "Enter a key with buildings:read access to this building.",
+        "description": "Enter a new key with access to this building. [Create an API key at Smart Gulvvarme]({api_key_url}).\n\nChoose **Read only** for monitoring. To control heating, choose **Read and write** and enable room control in Home Assistant for each building.",
         "data": {"api_key": "New API key"}
       },
       "reauth_confirm": {
-        "description": "Smart Gulvvarme rejected the current API key. Enter a key with buildings:read access to this building.",
+        "description": "Smart Gulvvarme rejected the current API key. Enter a new key with access to this building. [Create an API key at Smart Gulvvarme]({api_key_url}).\n\nChoose **Read only** for monitoring. To control heating, choose **Read and write** and enable room control in Home Assistant for each building.",
         "data": {"api_key": "New API key"}
       },
       "never_connected": {
@@ -24,7 +24,7 @@
       "already_configured": "This building is already configured."
     },
     "error": {
-      "invalid_auth": "Check the API key and its buildings:read permission.",
+      "invalid_auth": "Check that the API key is correct and has read access.",
       "cannot_connect": "Could not retrieve buildings from Smart Gulvvarme. Try again later.",
       "no_access": "This key cannot access the configured building. Check building access in Smart Gulvvarme.",
       "no_buildings": "This key has no buildings. Check building access in Smart Gulvvarme."
@@ -33,13 +33,13 @@
   "options": {
     "step": {
       "init": {
-        "description": "Leave off for read-only monitoring. Enabling thermostats lets users and automations change heating in this building. The API key needs buildings:write in addition to buildings:read.",
+        "description": "Leave room control off for monitoring. **Read only** is enough. Enabling room control lets users and automations change heating in this building. This requires an API key with **Read and write** access.",
         "data": {"enable_control": "Enable room control"}
       }
     }
   },
   "exceptions": {
-    "write_denied": {"message": "Smart Gulvvarme denied the change. Check the API key and its buildings:write permission."},
+    "write_denied": {"message": "Smart Gulvvarme denied the change. Check that the API key has Read and write access to this building."},
     "write_failed": {"message": "Smart Gulvvarme could not confirm the change. Check the room settings before trying again."}
   },
   "entity": {

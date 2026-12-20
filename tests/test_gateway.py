@@ -55,15 +55,19 @@ async def test_gateway_outage(hass: HomeAssistant, api: aioresponses) -> None:
 
 async def test_never_connected(hass: HomeAssistant, api: aioresponses) -> None:
     new = {**HOME, "available": None, "last_seen": None}
-    api.get(BUILDINGS, payload=[new])
+    api.get(BUILDINGS, payload=[new, {"id": "house-b"}])
     api.get(BUILDING, payload=new)
     api.get(ROOMS, payload=[KITCHEN])
     flow = hass.config_entries.flow
     result = await flow.async_init(
-        "smart_gulvvarme", context={"source": SOURCE_USER}, data={"api_key": KEY}
+        "smart_gulvvarme",
+        context={"source": SOURCE_USER},
+        data={"api_key": KEY, "enable_control": False},
     )
+    result = await flow.async_configure(result["flow_id"], {"building_id": HOME["id"]})
     assert result["step_id"] == "never_connected"
-    await flow.async_configure(result["flow_id"], {})
+    result = await flow.async_configure(result["flow_id"], {})
+    assert result["result"].options == {"enable_control": False}
     await hass.async_block_till_done()
     for entity in (CONNECTED, CONTACT):
         assert hass.states.is_state(entity, "unknown")

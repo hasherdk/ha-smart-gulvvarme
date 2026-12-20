@@ -108,6 +108,8 @@ async def test_user_can_remove_missing_room(
     await hass.async_block_till_done()
     api.get(ROOMS, payload=[KITCHEN])
     await advance(hass, 190)
+    for domain in ("climate", "switch", "number"):
+        assert hass.states.async_entity_ids(domain)
     assert any(
         hass.states.is_state(entity.entity_id, "21.4")
         for entity in er.async_entries_for_config_entry(

@@ -21,7 +21,7 @@ def async_discover_rooms(
     known: set[str] = set()
 
     @callback
-    def discover_rooms() -> None:
+    def discover_rooms(*, initial: bool = False) -> None:
         new_rooms = []
         for room in coordinator.data.values():
             identifier = coordinator.room_identifier(room.id)
@@ -33,9 +33,13 @@ def async_discover_rooms(
                 devices.async_update_device(device.id, name=name)
 
         if new_rooms:
-            add_rooms(new_rooms)
+            if initial:
+                add_rooms(new_rooms)
+            else:
+                # Let every platform see a removed device before any recreates it.
+                hass.loop.call_soon(add_rooms, new_rooms)
 
-    discover_rooms()
+    discover_rooms(initial=True)
     entry.async_on_unload(coordinator.async_add_listener(discover_rooms))
 
 

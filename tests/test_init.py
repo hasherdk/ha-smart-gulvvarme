@@ -39,6 +39,8 @@ async def test_load_and_unload(hass: HomeAssistant, api: aioresponses) -> None:
     )
     await hass.config_entries.async_add(entry)
     assert entry.state is ConfigEntryState.LOADED
+    for domain in ("climate", "switch", "number"):
+        assert not hass.states.async_entity_ids(domain)
     kitchen = hass.states.get(TEMP)
     assert kitchen and kitchen.state == "21.4"
     assert kitchen.attributes["unit_of_measurement"] == "°C"

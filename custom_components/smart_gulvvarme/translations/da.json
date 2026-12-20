@@ -2,15 +2,15 @@
   "config": {
     "step": {
       "user": {
-        "description": "Opret en API-nøgle med adgangen buildings:read under Min konto på Smart Gulvvarmes hjemmeside.",
-        "data": {"api_key": "API-nøgle"}
+        "description": "[Opret en API-nøgle hos Smart Gulvvarme]({api_key_url}).\n\nRumstyring kræver en API-nøgle med **Læse og ændre**. Hvis du kun vil følge målingerne, skal du vælge **Kun læse** og fjerne markeringen i **Aktivér rumstyring**.",
+        "data": {"api_key": "API-nøgle", "enable_control": "Aktivér rumstyring"}
       },
       "reconfigure": {
-        "description": "Indtast en nøgle med adgangen buildings:read til denne bygning.",
+        "description": "Indtast en ny nøgle med adgang til denne bygning. [Opret en API-nøgle hos Smart Gulvvarme]({api_key_url}).\n\nVælg **Kun læse**, hvis du kun vil følge målingerne. Vil du styre varmen, skal du vælge **Læse og ændre** og aktivere rumstyring i Home Assistant for hver bygning.",
         "data": {"api_key": "Ny API-nøgle"}
       },
       "reauth_confirm": {
-        "description": "Smart Gulvvarme afviste den nuværende API-nøgle. Indtast en nøgle med adgangen buildings:read til denne bygning.",
+        "description": "Smart Gulvvarme afviste den nuværende API-nøgle. Indtast en ny nøgle med adgang til denne bygning. [Opret en API-nøgle hos Smart Gulvvarme]({api_key_url}).\n\nVælg **Kun læse**, hvis du kun vil følge målingerne. Vil du styre varmen, skal du vælge **Læse og ændre** og aktivere rumstyring i Home Assistant for hver bygning.",
         "data": {"api_key": "Ny API-nøgle"}
       },
       "never_connected": {
@@ -24,7 +24,7 @@
       "already_configured": "Denne bygning er allerede konfigureret."
     },
     "error": {
-      "invalid_auth": "Kontrollér API-nøglen, og at den har adgangen buildings:read.",
+      "invalid_auth": "Kontrollér, at API-nøglen er korrekt og har læseadgang.",
       "cannot_connect": "Kunne ikke hente bygninger fra Smart Gulvvarme. Prøv igen senere.",
       "no_access": "Nøglen giver ikke adgang til den valgte bygning. Kontrollér adgangen i Smart Gulvvarme.",
       "no_buildings": "Nøglen giver ikke adgang til nogen bygninger. Kontrollér adgangen i Smart Gulvvarme."
@@ -33,13 +33,13 @@
   "options": {
     "step": {
       "init": {
-        "description": "Lad indstillingen være slået fra, hvis du kun vil aflæse målinger. Med termostater kan brugere og automatiseringer ændre varmen i bygningen. API-nøglen skal have både buildings:read og buildings:write.",
+        "description": "Lad rumstyring være slået fra, hvis du kun vil følge målingerne. Så er **Kun læse** nok. Slår du rumstyring til, kan brugere og automatiseringer ændre varmen i denne bygning. Det kræver en API-nøgle med **Læse og ændre**.",
         "data": {"enable_control": "Aktivér rumstyring"}
       }
     }
   },
   "exceptions": {
-    "write_denied": {"message": "Smart Gulvvarme afviste ændringen. Kontrollér API-nøglen og rettigheden buildings:write."},
+    "write_denied": {"message": "Smart Gulvvarme afviste ændringen. Kontrollér, at API-nøglen har adgangen ”Læse og ændre” til denne bygning."},
     "write_failed": {"message": "Smart Gulvvarme kunne ikke bekræfte ændringen. Kontrollér rummets indstillinger, før du prøver igen."}
   },
   "entity": {

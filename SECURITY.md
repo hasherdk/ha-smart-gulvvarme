@@ -20,13 +20,19 @@ them in Home Assistant.
 ## Review and merge
 
 Use a pull request for every change to main, including dependency updates.
-Require Python, Hassfest, Dependency audit, Marketplace and CodeQL analysis to pass
-against an up-to-date branch. Require resolved conversations and disable
+Require Python, Hassfest, HACS, Dependency audit, Marketplace and CodeQL analysis
+to pass against an up-to-date branch. Require resolved conversations and disable
 force pushes, branch deletion, bypasses and automatic merges. A solo
 maintainer reviews the final diff and records their decision on the PR
 before merging manually. Set required approvals to zero so the author
 can merge after this review. For external contributions the maintainer
 reviews the code before running untrusted workflows or merging.
+
+Pin actions to full commit SHAs except for `hacs/action@main` and
+`home-assistant/actions/hassfest@master`. These follow current catalog rules
+under [ADR 0007](docs/adr/0007-catalog-validators.md). Keep them in separate
+read-only jobs without persisted checkout credentials, release secrets or
+live keys. Keep HACS comments disabled and run all checks.
 
 Check changes to workflow permissions, action SHAs, image digests and
 lockfile sources against upstream releases. Dependabot proposes weekly
