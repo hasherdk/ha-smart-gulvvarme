@@ -103,6 +103,11 @@ async def test_key_replacement_translations(
     prefix = "component.smart_gulvvarme.config."
     for step in ("reconfigure", "reauth_confirm"):
         assert strings[f"{prefix}step.{step}.data.api_key"] == label
+        description = strings[f"{prefix}step.{step}.description"]
+        assert (
+            "Læse og ændre" if language == "da" else "Read and write"
+        ) in description
+        assert "buildings:" not in description
     assert strings[prefix + "error.no_access"]
 
 
@@ -194,4 +199,12 @@ async def test_control_translations(
     )
     prefix = "component.smart_gulvvarme.options.step.init."
     assert strings[prefix + "data.enable_control"] == label
-    assert "buildings:write" in strings[prefix + "description"]
+    permission = "Læse og ændre" if language == "da" else "Read and write"
+    assert permission in strings[prefix + "description"]
+    errors = await async_get_translations(
+        hass, language, "exceptions", {"smart_gulvvarme"}
+    )
+    assert (
+        permission
+        in errors["component.smart_gulvvarme.exceptions.write_denied.message"]
+    )

@@ -1,5 +1,7 @@
 """Guided discovery through Home Assistant."""
 
+import re
+
 import pytest
 from aioresponses import aioresponses
 from homeassistant.config_entries import SOURCE_USER
@@ -64,6 +66,17 @@ async def test_setup_translations(
     )
     prefix = "component.smart_gulvvarme.config."
     assert strings[prefix + "step.user.data.api_key"] == label
+    description = strings[prefix + "step.user.description"]
+    assert re.findall(r"\[[^]]+\]\(([^)]+)\)", description) == [
+        "https://www.smart-gulvvarme.dk/min-konto/noegler"
+    ]
+    for choice in (
+        ("Kun læse", "Læse og ændre")
+        if language == "da"
+        else ("Read only", "Read and write")
+    ):
+        assert choice in description
+    assert "buildings:" not in strings[prefix + "error.invalid_auth"]
     assert strings[prefix + "abort.already_configured"]
     assert strings[prefix + "step.never_connected.description"]
     for message in ("invalid_auth", "cannot_connect", "no_buildings"):
