@@ -2,10 +2,11 @@
 
 import asyncio
 import logging
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Mapping
 from datetime import timedelta
+from typing import Any
 
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_API_KEY
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
@@ -21,6 +22,7 @@ from .client import (
     SmartGulvvarmeClient,
 )
 from .const import CONF_BUILDING_ID, CONF_ENABLE_CONTROL, DOMAIN
+from .write_policy import may_write
 
 type BuildingEntry = ConfigEntry[BuildingCoordinator]
 
@@ -55,6 +57,11 @@ class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
             async_get_clientsession(hass), entry.data[CONF_API_KEY]
         )
 
+    @property
+    def entry_data(self) -> Mapping[str, Any]:
+        """The entry data this coordinator was created with."""
+        return self._entry_data
+
     def room_identifier(self, room_id: str) -> tuple[str, str]:
         return DOMAIN, self._room_prefix + room_id
 
@@ -78,14 +85,11 @@ class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
         """Serialize writes with polls without postponing the next scheduled read."""
         async with self._room_lock:
             try:
-                if (
-                    self._entry.options.get(CONF_ENABLE_CONTROL) is not True
-                    or self._entry.state is not ConfigEntryState.LOADED
-                    or self._entry.runtime_data is not self
-                    or self._entry.data is not self._entry_data
-                    or not self.last_update_success
-                    or self.gateway.available is not True
-                    or room_id not in self.data
+                if not may_write(
+                    self,
+                    room_id,
+                    control_enabled=self._entry.options.get(CONF_ENABLE_CONTROL)
+                    is True,
                 ):
                     raise ApiError
                 room = await self.client.update_room(
