@@ -77,3 +77,9 @@ def test_gateway_unavailable(available: bool | None) -> None:
 
 def test_unknown_room() -> None:
     assert may_write(make_coordinator(), "room-b", control_enabled=True) is False
+
+
+def test_coordinator_without_config_entry() -> None:
+    coordinator = make_coordinator()
+    coordinator.config_entry = None
+    assert may_write(coordinator, ROOM, control_enabled=True) is False
