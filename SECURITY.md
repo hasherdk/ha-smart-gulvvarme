@@ -45,6 +45,19 @@ with a UTC cutoff just after the fixed release. Run
 and hashes, run CI and record explicit review. Remove the exception and
 regenerate the lock when the release reaches seven days.
 
+## Temporary Pillow audit exception
+
+Home Assistant 2026.12.2 pins Pillow 13.0.0 in our development environment.
+[GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+describes a crash when ImageMath performs integer division or modulo on
+crafted image data. Smart Gulvvarme does not process images or use ImageMath.
+
+CI uses `--ignore-until-fixed` for this advisory alone. Once the advisory
+lists a fixed version, the audit will flag any affected version still locked.
+Update Home Assistant to a release that pins a fixed Pillow, refresh the
+lockfile and remove the flag. Reassess this exception before adding image
+processing. This exception leaves installed Home Assistant systems unchanged.
+
 ## Development lock review on 17 December 2026
 
 The previous lock exposed four unfixed orjson 3.13.0 advisories
