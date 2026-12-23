@@ -3,10 +3,10 @@ on:
   workflow_dispatch:
     inputs:
       candidate:
-        description: Tested pre-release tag (e.g. 0.1.0b1)
+        description: Tested pre-release tag (e.g. 0.4.1b2)
         type: string
       version:
-        description: Stable version (e.g. 0.1.0)
+        description: Stable version (e.g. 0.4.1)
         type: string
       publish:
         description: Publish stable release after checks pass
@@ -114,24 +114,42 @@ jobs:
           echo "::error::Stable releases require both a candidate and a version."
           exit 1
       - run: bash .github/marketplace.sh
-      - name: Rehearse first beta and stable promotion without credentials
+      - name: Rehearse beta and stable release notes ranges without credentials
         run: |
           git clone --no-tags --no-local . "$RUNNER_TEMP/rehearsal"
           cd "$RUNNER_TEMP/rehearsal"
           export GITHUB_OUTPUT="$RUNNER_TEMP/versions"
-          bash .github/release.sh
-          git tag 0.1.0b1 HEAD
-          git checkout --detach HEAD^
+          if bash .github/release.sh 2> "$RUNNER_TEMP/release-error"; then
+            echo "::error::Release preparation succeeded without a stable tag."
+            exit 1
+          fi
+          grep -F 'No stable release tag found' "$RUNNER_TEMP/release-error"
+
+          git tag 1.2.3
+          previous=1.2.3
+          for beta in 1.2.4b1 1.2.4b2; do
+            git checkout --detach 1.2.3
+            > "$GITHUB_OUTPUT"
+            bash .github/release.sh
+            grep -Fx "version=$beta" "$GITHUB_OUTPUT"
+            grep -Fx "notes_start_tag=$previous" "$GITHUB_OUTPUT"
+            git tag "$beta" HEAD
+            previous=$beta
+          done
+
+          git checkout --detach 1.2.3
           component=custom_components/smart_gulvvarme
           echo "Notes" > "$component/notes.md"
           echo "Guide" > "$component/guide.rst"
           git add "$component"
           git -c user.name=test -c user.email=test@example.com commit -m "Documentation only"
           source .github/package-paths.sh
-          git diff --exit-code 0.1.0b1^ HEAD -- "${package_paths[@]}"
-          bash .github/release.sh 0.1.0b1 0.1.0
+          git diff --exit-code 1.2.4b2^ HEAD -- "${package_paths[@]}"
+          > "$GITHUB_OUTPUT"
+          bash .github/release.sh 1.2.4b2 1.3.0
+          grep -Fx 'notes_start_tag=1.2.3' "$GITHUB_OUTPUT"
           bash .github/marketplace.sh
-          test "$(git diff --name-only 0.1.0b1 HEAD)" = custom_components/smart_gulvvarme/manifest.json
+          test "$(git diff --name-only 1.2.4b2 HEAD)" = custom_components/smart_gulvvarme/manifest.json
       - id: package
         if: github.event_name == 'push'
         env:
@@ -197,9 +215,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.prepare.outputs.version }}
+          NOTES_START_TAG: ${{ steps.prepare.outputs.notes_start_tag }}
           CANDIDATE: ${{ inputs.candidate }}
         run: |
-          flags=()
+          flags=(--notes-start-tag "${NOTES_START_TAG:?Missing release notes start tag}")
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             flags+=(--prerelease --latest=false)
           else
