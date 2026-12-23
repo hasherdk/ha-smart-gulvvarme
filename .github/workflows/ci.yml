@@ -114,12 +114,13 @@ jobs:
           echo "::error::Stable releases require both a candidate and a version."
           exit 1
       - run: bash .github/marketplace.sh
-      - name: Rehearse first beta and stable promotion without credentials
+      - name: Rehearse beta and stable release notes ranges without credentials
         run: |
           git clone --no-tags --no-local . "$RUNNER_TEMP/rehearsal"
           cd "$RUNNER_TEMP/rehearsal"
           export GITHUB_OUTPUT="$RUNNER_TEMP/versions"
           bash .github/release.sh
+          grep -Fx 'notes_start_tag=' "$GITHUB_OUTPUT"
           git tag 0.1.0b1 HEAD
           git checkout --detach HEAD^
           component=custom_components/smart_gulvvarme
@@ -132,6 +133,23 @@ jobs:
           bash .github/release.sh 0.1.0b1 0.1.0
           bash .github/marketplace.sh
           test "$(git diff --name-only 0.1.0b1 HEAD)" = custom_components/smart_gulvvarme/manifest.json
+          git tag 0.1.0 HEAD
+
+          # Each beta starts from main, outside the previous release commits.
+          previous=0.1.0
+          for beta in 0.1.1b1 0.1.1b2; do
+            git checkout --detach 0.1.0b1^
+            > "$GITHUB_OUTPUT"
+            bash .github/release.sh
+            grep -Fx "version=$beta" "$GITHUB_OUTPUT"
+            grep -Fx "notes_start_tag=$previous" "$GITHUB_OUTPUT"
+            git tag "$beta" HEAD
+            previous=$beta
+          done
+          git checkout --detach 0.1.1b2^
+          > "$GITHUB_OUTPUT"
+          bash .github/release.sh 0.1.1b2 0.2.0
+          grep -Fx 'notes_start_tag=0.1.0' "$GITHUB_OUTPUT"
       - id: package
         if: github.event_name == 'push'
         env:
@@ -197,9 +215,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.prepare.outputs.version }}
+          NOTES_START_TAG: ${{ steps.prepare.outputs.notes_start_tag }}
           CANDIDATE: ${{ inputs.candidate }}
         run: |
           flags=()
+          if [[ -n "$NOTES_START_TAG" ]]; then
+            flags+=(--notes-start-tag "$NOTES_START_TAG")
+          fi
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             flags+=(--prerelease --latest=false)
           else
