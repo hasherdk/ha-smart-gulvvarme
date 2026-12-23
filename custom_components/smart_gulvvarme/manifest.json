@@ -1,6 +1,7 @@
 {
   "domain": "smart_gulvvarme",
   "name": "Smart Gulvvarme",
+  "categories": ["climate.thermostats_heating"],
   "codeowners": ["@hasherdk"],
   "config_flow": true,
   "documentation": "https://github.com/hasherdk/ha-smart-gulvvarme",

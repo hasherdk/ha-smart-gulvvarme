@@ -75,7 +75,8 @@ jobs:
           version: "0.13.12"
           enable-cache: false
       - name: Audit locked dependencies including development tools
-        run: uv audit --locked
+        # See SECURITY.md for the temporary Pillow exception.
+        run: uv audit --locked --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
 
   codeql:
     name: CodeQL analysis
