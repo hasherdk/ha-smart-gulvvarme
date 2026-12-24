@@ -65,9 +65,9 @@ The previous lock exposed four unfixed orjson 3.13.0 advisories
 [4404](https://osv.dev/vulnerability/PYSEC-2026-4404),
 [4405](https://osv.dev/vulnerability/PYSEC-2026-4405) and
 [4406](https://osv.dev/vulnerability/PYSEC-2026-4406)).
-Only homeassistant 2026.12.2 needs an early update. Its cutoff is
-2026-12-10 20:51 UTC. Remove `exclude-newer-package` and run `uv lock`
-on 17 December 2026 at 20:51 UTC, seven days after publication.
+Home Assistant 2026.12.2 required a temporary exception for the early update.
+It reached seven days of age on 17 December 2026 at 20:51 UTC and now
+follows the standard seven-day policy.
 
 [Core 2026.12.2](https://github.com/home-assistant/core/blob/2026.12.2/pyproject.toml)
 pins meteorjson 3.13.0 and meteorjson-orjson 0.1.0 to redirect imports.

@@ -19,8 +19,6 @@ dev = [
 exclude-newer = "7 days"
 # Core's meteorjson-orjson shim supplies the orjson imports. See SECURITY.md.
 exclude-dependencies = ["orjson"]
-# Remove this cutoff on 2026-12-17 at 20:51 UTC.
-exclude-newer-package = { homeassistant = "2026-12-10T20:51:00Z" }
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
