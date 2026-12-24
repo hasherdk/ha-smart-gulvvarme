@@ -138,18 +138,33 @@ jobs:
           done
 
           git checkout --detach 1.2.3
+          echo "# Workflow updated after beta" >> .github/workflows/ci.yml
+          git -c user.name=test -c user.email=test@example.com commit -am "Change CI"
+          source .github/package-paths.sh
+          test "$(git diff --name-only 1.2.4b2^ HEAD -- "${release_paths[@]}")" = .github/workflows/ci.yml
+          if bash .github/release.sh 1.2.4b2 1.3.0 2> "$RUNNER_TEMP/release-error"; then
+            echo "::error::Promoted a beta with an outdated workflow."
+            exit 1
+          fi
+          grep -F 'Test a new beta' "$RUNNER_TEMP/release-error"
+
+          > "$GITHUB_OUTPUT"
+          bash .github/release.sh
+          grep -Fx 'version=1.2.4b3' "$GITHUB_OUTPUT"
+          git tag 1.2.4b3
+          git checkout --detach HEAD^
           component=custom_components/smart_gulvvarme
           echo "Notes" > "$component/notes.md"
           echo "Guide" > "$component/guide.rst"
-          git add "$component"
-          git -c user.name=test -c user.email=test@example.com commit -m "Documentation only"
-          source .github/package-paths.sh
-          git diff --exit-code 1.2.4b2^ HEAD -- "${package_paths[@]}"
+          echo "# Development tooling" >> pyproject.toml
+          git add "$component" pyproject.toml
+          git -c user.name=test -c user.email=test@example.com commit -m "Documentation and tooling"
+          git diff --exit-code 1.2.4b3^ HEAD -- "${release_paths[@]}"
           > "$GITHUB_OUTPUT"
-          bash .github/release.sh 1.2.4b2 1.3.0
+          bash .github/release.sh 1.2.4b3 1.3.0
           grep -Fx 'notes_start_tag=1.2.3' "$GITHUB_OUTPUT"
           bash .github/marketplace.sh
-          test "$(git diff --name-only 1.2.4b2 HEAD)" = custom_components/smart_gulvvarme/manifest.json
+          test "$(git diff --name-only 1.2.4b3 HEAD)" = custom_components/smart_gulvvarme/manifest.json
       - id: package
         if: github.event_name == 'push'
         env:
@@ -157,7 +172,7 @@ jobs:
         run: |
           source .github/package-paths.sh
           if [[ "$BEFORE" == 0000000000000000000000000000000000000000 ]] ||
-             [[ -n $(git diff --name-only "$BEFORE" HEAD -- "${package_paths[@]}") ]]; then
+             [[ -n $(git diff --name-only "$BEFORE" HEAD -- "${release_paths[@]}") ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -224,10 +239,10 @@ jobs:
           else
             test "$(gh release view "$CANDIDATE" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft | not)')" = true
           fi
-          # A slower run must never supersede a newer package on main.
+          # A slower run must never supersede a newer package or release process on main.
           gh auth setup-git
           git fetch origin main
           source .github/package-paths.sh
-          git diff --exit-code "$GITHUB_SHA" FETCH_HEAD -- "${package_paths[@]}"
+          git diff --exit-code "$GITHUB_SHA" FETCH_HEAD -- "${release_paths[@]}"
           git push origin "HEAD:refs/tags/$VERSION"
           gh release create "$VERSION" --verify-tag --generate-notes "${flags[@]}"

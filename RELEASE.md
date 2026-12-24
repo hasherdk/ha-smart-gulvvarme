@@ -26,16 +26,19 @@ If either fails, fix the failure before proceeding.
   leave both text fields blank and keep **Publish** unchecked.
 * Pull requests run Marketplace layout checks and a local rehearsal with
   disposable tags. They have no publication job.
-* A main push changing the integration or hacs.json publishes a GitHub
-  pre-release once all six checks pass. Markdown and reStructuredText changes alone do not count.
+* A push to main publishes a beta after all six checks pass if it changes
+  the integration, `hacs.json`, GitHub workflows or the release scripts
+  listed in `.github/package-paths.sh`. This includes any change to the
+  shared CI and release workflow. Markdown, reStructuredText and
+  development dependency updates alone do not trigger a beta.
   Betas start at 0.1.0b1. After each stable release, the next beta targets
   the next patch until the maintainer selects the actual stable version.
 * Install a specific beta, restart Home Assistant and record the tag, commit
   and results of the owner checks before promoting it.
 * In **Actions → CI → Run workflow**, select main, enter the tested beta
   tag and a higher stable version in X.Y.Z form. Leave **Publish** unchecked
-  to rehearse. Check the prepared commit. If the package has changed on
-  main since testing, test the newer beta first.
+  to rehearse. Check the prepared commit. If the package or release process has
+  changed on main since testing, promotion requires a new tested beta.
 * To publish, repeat with **Publish** checked. The stable commit descends
   from the tested tag and changes only the manifest version. The workflow
   pushes the tag and creates a GitHub release. The main branch stays on
