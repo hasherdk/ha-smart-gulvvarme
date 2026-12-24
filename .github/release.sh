@@ -24,9 +24,10 @@ else
     { echo "Stable version must increase" >&2; exit 1; }
   ref="refs/tags/$candidate"
   git merge-base --is-ancestor "$ref^" HEAD
-  # Allow documentation and tooling changes since the test, never a package change.
+  # Require the same package and release process as the tested beta.
   source .github/package-paths.sh
-  git diff --exit-code "$ref^" HEAD -- "${package_paths[@]}"
+  git diff --exit-code --name-only "$ref^" HEAD -- "${release_paths[@]}" ||
+    { echo "Package or release process changed. Test a new beta before promotion." >&2; exit 1; }
   git diff --exit-code "$ref^" "$ref" -- . ":(exclude)$manifest"
   git show "$ref:$manifest" | jq -e --arg v "$candidate" '.version == $v'
   diff <(git show "$ref:$manifest" | jq -S 'del(.version)') <(jq -S 'del(.version)' "$manifest")
