@@ -55,9 +55,25 @@ bestemmer, hvor varmt gulvet holdes, når rummet har nået den ønskede temperat
 | --- | --- |
 | ![Stue – Kontrolelementer og sensorer](docs/images/stue.jpg) | ![Stue – Termostat og komfortniveau](docs/images/thermostat.jpg) |
 
-**Manuel overstyring ved 0 % stopper varmen i rummet, så længe overstyringen er slået til.**
-Den udløber ikke af sig selv. Slå **Manuel overstyring** fra for at vende tilbage
-til automatisk drift. Varmen kan gå i gang med det samme. Under automatisk drift
-kan ventilen godt være lukket, selv om varmen er slået til.
+### Manuel overstyring
+
+Vælg en hel procent fra 0 til 100 under **Manuel åbningsandel**, før du slår
+**Manuel overstyring** til. Du kan vælge procenten under automatisk drift.
+Når overstyringen er slået til, træder ændringer i kraft med det samme.
+
+**En aktiv overstyring på 0 % stopper varmen i rummet.** Overstyringen udløber
+ikke af sig selv. Under automatisk drift kan ventilen godt være lukket, selv
+om varmen er slået til.
+
+En ukendt åbningsandel betyder, at Smart Gulvvarme ikke har
+oplyst en værdi. Hvis selve kontakten viser *Ukendt*, må du vente med at
+ændre procenten, til kontakten viser sin status igen.
+
+Slå **Manuel overstyring** fra for at vende tilbage til automatisk drift og
+beholde den valgte procent. Du kan også slå overstyringen fra, når procenten
+er ukendt. Vælger du **Varme** på termostaten, kan Smart Gulvvarme slette
+dit valg, selv under automatisk drift. I begge tilfælde kan varmen gå i gang
+med det samme. Du kan altid slukke for varmen på termostaten uden først at
+vælge en procent.
 
 [Fejlfinding, opdateringer og betatest (på engelsk)](docs/usage.md)

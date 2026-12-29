@@ -75,26 +75,37 @@ Use a thermostat card or standard Home Assistant climate actions.
 | Action | Effect |
 | --- | --- |
 | Set temperature | Choose 7–35 °C. Changing only the target leaves an off room off. |
-| Off | Stop heating with a manual valve duty cycle of 0%. |
-| Heat | Restore automatic operation and clear any manual override. **Heating can resume immediately.** |
+| Off | Stop heating without selecting a manual duty cycle first. |
+| Heat | Restore automatic operation. This can clear the selected percentage even if the room is already in automatic operation. **Heating can resume immediately.** |
 | Set preset | Choose None, Low, Medium or High for floor comfort. None heats only when the room needs it. |
 
 Smart Gulvvarme confirms changes and manages heating. Activity can take time
 to change. Later edits in the app appear on refresh. Home Assistant never
 tests permission by sending a command or retries a failed command automatically.
 
-### Manual override (0.3.0)
+### Manual override
 
-Each controlled room also has a **Manual override** switch and a **Manual duty
-cycle** number. Choose a whole percentage from 0 to 100. With the switch off,
-this prepares a setting without interrupting automatic operation. With it on,
-the change takes effect immediately. Turning the switch on uses the selected
-percentage, which defaults to 0% if Smart Gulvvarme supplies no value.
+1. With **Manual override** off, set **Manual duty cycle** to a whole
+   percentage from 0 to 100. The room stays in automatic operation.
+2. Turn on **Manual override** to apply the confirmed percentage. Changes
+   to the percentage now take effect immediately.
+3. Turn the switch off to resume automatic operation and keep the confirmed
+   percentage. You can turn it off even if the percentage is unknown.
+
+If **Manual duty cycle** shows *Unknown*, select a percentage before turning
+on the switch. If **Manual override** itself shows *Unknown*, wait until
+Smart Gulvvarme reports the switch state before changing the percentage.
+The thermostat can still show its mode when either value is unknown.
+
+The valve duty cycle sensor shows actual valve activity. A closed valve
+during automatic operation tells you nothing about the manual selection.
+When you toggle the switch, Home Assistant uses the exact percentage reported
+by Smart Gulvvarme, even if the display rounds it.
 
 | Manual override | Manual duty cycle | What to expect |
 | --- | --- | --- |
 | Off | Any | Automatic operation. The thermostat can show Heat and Idle even at 0% actual valve duty cycle. |
-| On | 0% | Heating is off. Choosing Off on the thermostat also sets this combination. |
+| On | 0% | Heating is off. The override stays active until you change it. |
 | On | Above 0% | Fixed duty cycle. Check the thermostat for reported activity and the valve duty cycle sensor for actual output. |
 
 **Turning the switch off or choosing Heat restores automatic operation.

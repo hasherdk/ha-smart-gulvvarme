@@ -56,9 +56,24 @@ the target temperature.
 | --- | --- |
 | ![Stue – Room controls and sensors](docs/images/stue.jpg) | ![Stue – Thermostat and comfort level](docs/images/thermostat.jpg) |
 
-**An active manual override at 0% stops heating in the room.** It stays in
-effect until you change it. Turn **Manual override** off to resume automatic
-operation. Heating can resume immediately. During automatic operation the valve
-can close even while heating is enabled.
+### Manual override
+
+Set **Manual duty cycle** to a whole percentage from 0 to 100 before turning
+on **Manual override**. You can prepare the percentage during automatic
+operation. Once the override is on, changes take effect immediately.
+
+**An active override at 0% stops heating in the room.** The override has no
+expiry. During automatic operation the valve can close even while heating
+is enabled.
+
+An unknown duty cycle means Smart Gulvvarme hasn't reported a selection.
+If the switch itself shows *Unknown*, wait until it reports its state before
+changing the percentage.
+
+Turn **Manual override** off to resume automatic operation and keep the
+selected percentage. You can also turn it off when the percentage is unknown.
+Choosing **Heat** on the thermostat can clear the selection even during
+automatic operation. In either case, heating can resume immediately.
+Thermostat **Off** stops heating without requiring a selection.
 
 [Troubleshooting, upgrades and beta testing](docs/usage.md)
