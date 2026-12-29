@@ -27,7 +27,7 @@ class ManualOverride(RoomEntity, SwitchEntity):
     _attr_translation_key = "manual_override"
 
     @property
-    def is_on(self) -> bool:
+    def is_on(self) -> bool | None:
         return self.room.manual_power.enabled
 
     async def async_turn_on(self, **kwargs: Any) -> None:

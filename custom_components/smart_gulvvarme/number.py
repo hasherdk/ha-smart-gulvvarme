@@ -31,7 +31,7 @@ class ManualDutyCycle(RoomEntity, NumberEntity):
     _attr_native_unit_of_measurement = PERCENTAGE
 
     @property
-    def native_value(self) -> float:
+    def native_value(self) -> float | None:
         return self.room.manual_power.percentage
 
     async def async_set_native_value(self, value: float) -> None:

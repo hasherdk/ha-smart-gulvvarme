@@ -29,14 +29,16 @@ class Gateway:
 
 @dataclass(frozen=True)
 class ManualPower:
-    enabled: bool
-    power: float
+    enabled: bool | None
+    power: float | None
 
     @property
-    def percentage(self) -> int:
-        # An active override at exactly 0% turns heating off. Show positive
+    def percentage(self) -> int | None:
+        if self.power is None:
+            return None
+        # An override at exactly 0% turns heating off. Show positive
         # overrides as at least 1% so rounding never makes them look off.
-        minimum = 1 if self.enabled and self.power > 0 else 0
+        minimum = 1 if self.power > 0 else 0
         return max(minimum, round(self.power * 100))
 
 
@@ -64,6 +66,14 @@ class ApiError(Exception):
     """Cloud request failed."""
 
 
+class MissingSelection(ApiError):
+    """Enabling override requires a confirmed duty cycle."""
+
+
+class UnknownOverride(ApiError):
+    """Selecting a duty cycle requires a confirmed override state."""
+
+
 class AuthenticationError(ApiError):
     """Missing or insufficient credentials."""
 
@@ -78,22 +88,25 @@ class RoomUpdate:
 
     def changes_for(self, room: Room) -> dict[str, object]:
         changes: dict[str, object] = {}
-        if self.manual_percentage is not None or self.manual_enabled is not None:
+        if self.manual_percentage is not None:
             percentage = _number(self.manual_percentage)
-            if percentage is not None and not (
+            if percentage is None or not (
                 0 <= percentage <= 100 and percentage.is_integer()
             ):
                 raise ApiError
-            if percentage is None and self.manual_enabled:
-                percentage = room.manual_power.percentage
+            if room.manual_power.enabled is None:
+                raise UnknownOverride
             changes["manual_power"] = {
-                "enabled": room.manual_power.enabled
-                if self.manual_enabled is None
-                else self.manual_enabled,
-                "power": room.manual_power.power
-                if percentage is None
-                else percentage / 100,
+                "enabled": room.manual_power.enabled,
+                "power": percentage / 100,
             }
+        elif self.manual_enabled is not None:
+            manual: dict[str, bool | float] = {"enabled": self.manual_enabled}
+            if room.manual_power.power is not None:
+                manual["power"] = room.manual_power.power
+            elif self.manual_enabled:
+                raise MissingSelection
+            changes["manual_power"] = manual
         if self.target_temperature is not None:
             _target(self.target_temperature)
             changes["target_temperature"] = self.target_temperature
@@ -155,14 +168,20 @@ class SmartGulvvarmeClient:
         )
         result = await self._request("PATCH", url, changes)
         [item] = _records([result])
-        if item["id"] != room.id or any(item.get(field) is None for field in changes):
+        if item["id"] != room.id:
             raise ApiError
-        if "manual_power" in changes:
-            manual = item["manual_power"]
-            if (
-                not isinstance(manual, dict)
-                or not {"enabled", "power"} <= manual.keys()
-            ):
+        for field, sent in changes.items():
+            if field == "manual_power":
+                if field not in item:
+                    raise ApiError
+                manual = item[field]
+                if manual is not None and (
+                    not isinstance(manual, dict)
+                    or not isinstance(sent, dict)
+                    or not sent.keys() <= manual.keys()
+                ):
+                    raise ApiError
+            elif item.get(field) is None:
                 raise ApiError
         return _confirmed_room(room, item, update)
 
@@ -249,12 +268,16 @@ def _room(item: dict) -> Room:
     power = _number(item.get("power"))
     if power is not None and not 0 <= power <= 1:
         raise ApiError
-    manual = item.get("manual_power", {})
+    manual = item.get("manual_power")
+    if manual is None:
+        manual = {}
     if not isinstance(manual, dict):
         raise ApiError
-    enabled = manual.get("enabled", item.get("hvac_mode") == "off")
-    selected = _number(manual.get("power")) or 0
-    if not isinstance(enabled, bool) or not 0 <= selected <= 1:
+    enabled = manual.get("enabled")
+    selected = _number(manual.get("power"))
+    if enabled is not None and not isinstance(enabled, bool):
+        raise ApiError
+    if selected is not None and not 0 <= selected <= 1:
         raise ApiError
     preset = item.get("preset_mode")
     presets = item.get("preset_modes", [])
@@ -274,13 +297,8 @@ def _room(item: dict) -> Room:
         "off",
     ):
         raise ApiError
-    # Either stop signal takes precedence over contradictory heating fields.
-    if mode == "off" or (enabled and selected == 0):
-        mode, enabled, selected = "off", True, 0
-        if action != "off":
-            action = None
-    elif mode is None and "enabled" in manual:
-        mode = "heat"
+    if mode == "off" and action != "off":
+        action = None
     return Room(
         manual_power=ManualPower(enabled, selected),
         target_temperature=target,
@@ -303,7 +321,10 @@ def _room(item: dict) -> Room:
 
 def _confirmed_room(previous: Room, item: dict, update: RoomUpdate) -> Room:
     """Apply only fields present in a validated PATCH response, including nulls."""
-    if isinstance(manual := item.get("manual_power"), dict):
+    mode_changed = "hvac_mode" in item and item["hvac_mode"] != previous.hvac_mode
+    if update.hvac_mode is not None or mode_changed:
+        item.setdefault("manual_power", None)
+    elif isinstance(manual := item.get("manual_power"), dict):
         item["manual_power"] = {
             "enabled": previous.manual_power.enabled,
             "power": previous.manual_power.power,
@@ -326,19 +347,14 @@ def _confirmed_room(previous: Room, item: dict, update: RoomUpdate) -> Room:
         )
         if field not in item
     }
-    # Mode and override describe the same stop condition. A partial response
-    # can confirm one without echoing the other.
-    if "manual_power" in preserved:
-        if confirmed.hvac_mode == "off":
-            preserved["manual_power"] = ManualPower(True, 0)
-        elif confirmed.hvac_mode == "heat" and (
-            update.hvac_mode is not None or previous.hvac_mode == "off"
-        ):
-            preserved["manual_power"] = ManualPower(False, previous.manual_power.power)
-    if confirmed.hvac_mode is not None:
+    # Preparing a percentage while automatic leaves heating unaffected.
+    if update.manual_enabled is not None or (
+        update.manual_percentage is not None and previous.manual_power.enabled
+    ):
         preserved.pop("hvac_mode", None)
-        if confirmed.hvac_mode != previous.hvac_mode:
-            preserved.pop("hvac_action", None)
+        preserved.pop("hvac_action", None)
+    elif mode_changed:
+        preserved.pop("hvac_action", None)
     if "power" not in item:
         preserved["valve_duty_cycle"] = previous.valve_duty_cycle
 

@@ -40,6 +40,8 @@
   },
   "exceptions": {
     "write_denied": {"message": "Smart Gulvvarme denied the change. Check that the API key has Read and write access to this building."},
+    "missing_selection": {"message": "Select a manual duty cycle before enabling manual override."},
+    "unknown_override": {"message": "Cannot change the manual duty cycle because the manual override state is unknown."},
     "write_failed": {"message": "Smart Gulvvarme could not confirm the change. Check the room settings before trying again."}
   },
   "entity": {

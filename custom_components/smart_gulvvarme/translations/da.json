@@ -40,6 +40,8 @@
   },
   "exceptions": {
     "write_denied": {"message": "Smart Gulvvarme afviste ændringen. Kontrollér, at API-nøglen har adgangen ”Læse og ændre” til denne bygning."},
+    "missing_selection": {"message": "Vælg en manuel åbningsandel, før du aktiverer manuel overstyring."},
+    "unknown_override": {"message": "Du kan ikke ændre den manuelle åbningsandel, fordi status for manuel overstyring er ukendt."},
     "write_failed": {"message": "Smart Gulvvarme kunne ikke bekræfte ændringen. Kontrollér rummets indstillinger, før du prøver igen."}
   },
   "entity": {
