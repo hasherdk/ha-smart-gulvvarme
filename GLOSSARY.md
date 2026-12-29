@@ -30,7 +30,7 @@ The percentage of a control period during which the valve for a **room** is open
 _Avoid_: Power in watts, valve opening position
 
 **Manual duty cycle**:
-The percentage selected for a **manual override**. It can be prepared during **automatic operation** and takes effect only while the override is active.
+The percentage selected for a **manual override**. It can be prepared during **automatic operation** and takes effect only while the override is active. An unknown selection is distinct from a selection of 0%. The current **valve duty cycle** during **automatic operation** does not tell us which percentage was selected.
 
 **Manual override**:
 A mode in which a person or automation sets a fixed **valve duty cycle** for a **room**. A manual setting of 0% turns heating off.

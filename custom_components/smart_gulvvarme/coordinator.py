@@ -9,7 +9,11 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_API_KEY
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    HomeAssistantError,
+    ServiceValidationError,
+)
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -17,9 +21,11 @@ from .client import (
     ApiError,
     AuthenticationError,
     Gateway,
+    MissingSelection,
     Room,
     RoomUpdate,
     SmartGulvvarmeClient,
+    UnknownOverride,
 )
 from .const import CONF_BUILDING_ID, CONF_ENABLE_CONTROL, DOMAIN
 from .write_policy import may_write
@@ -95,6 +101,13 @@ class BuildingCoordinator(DataUpdateCoordinator[dict[str, Room]]):
                 room = await self.client.update_room(
                     self.building_id, self.data[room_id], update
                 )
+            except (MissingSelection, UnknownOverride) as err:
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="missing_selection"
+                    if isinstance(err, MissingSelection)
+                    else "unknown_override",
+                ) from None
             except ApiError as err:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN,
