@@ -170,15 +170,14 @@ class SmartGulvvarmeClient:
         [item] = _records([result])
         if item["id"] != room.id:
             raise ApiError
-        for field, sent in changes.items():
+        for field in changes:
             if field == "manual_power":
                 if field not in item:
                     raise ApiError
                 manual = item[field]
                 if manual is not None and (
                     not isinstance(manual, dict)
-                    or not isinstance(sent, dict)
-                    or not sent.keys() <= manual.keys()
+                    or not {"enabled", "power"}.intersection(manual)
                 ):
                     raise ApiError
             elif item.get(field) is None:
@@ -325,11 +324,19 @@ def _confirmed_room(previous: Room, item: dict, update: RoomUpdate) -> Room:
     if update.hvac_mode is not None or mode_changed:
         item.setdefault("manual_power", None)
     elif isinstance(manual := item.get("manual_power"), dict):
-        item["manual_power"] = {
-            "enabled": previous.manual_power.enabled,
-            "power": previous.manual_power.power,
-            **manual,
-        }
+        prior = previous.manual_power
+        enabled = manual.get("enabled")
+        if "enabled" not in manual and update.manual_enabled is None:
+            enabled = prior.enabled
+        power = manual.get("power")
+        if (
+            "power" not in manual
+            and update.manual_percentage is None
+            and update.manual_enabled is None
+            and enabled == prior.enabled
+        ):
+            power = prior.power
+        item["manual_power"] = {"enabled": enabled, "power": power}
     confirmed = _room(item)
     preserved = {
         field: getattr(previous, field)

@@ -15,6 +15,10 @@ pytestmark = pytest.mark.usefixtures("controlled")
 NUMBER = "number.kitchen_manual_duty_cycle"
 
 
+def patch_payloads(write_api: aioresponses) -> list[dict]:
+    return [r.kwargs["json"] for r in write_api.requests["PATCH", URL(ROOM_URL)]]
+
+
 async def select(hass: HomeAssistant, value: float) -> None:
     await hass.services.async_call(
         "number", "set_value", {"entity_id": NUMBER, "value": value}, blocking=True
@@ -56,7 +60,7 @@ async def test_prepare_percentage(
     await toggle(hass, "turn_off")
     assert hass.states.is_state(SWITCH, "off")
     assert hass.states.is_state(NUMBER, "30")
-    assert [r.kwargs["json"] for r in write_api.requests["PATCH", URL(ROOM_URL)]] == [
+    assert patch_payloads(write_api) == [
         {"manual_power": manual} for manual in (prepared, active, adjusted, disabled)
     ]
 
@@ -185,7 +189,7 @@ async def test_thermostat_off_then_heat(
         assert hass.states.is_state(CLIMATE, mode)
         assert hass.states.is_state(SWITCH, switch if reported else "unknown")
         assert hass.states.is_state(NUMBER, number if reported else "unknown")
-    assert [r.kwargs["json"] for r in write_api.requests["PATCH", URL(ROOM_URL)]] == [
+    assert patch_payloads(write_api) == [
         {"hvac_mode": "off"},
         {"hvac_mode": "heat"},
     ]
@@ -456,3 +460,73 @@ async def test_partial_stop_does_not_confirm_thermostat_mode(
     assert hass.states.is_state(SWITCH, "on")
     assert hass.states.is_state(NUMBER, "0")
     assert hass.states.is_state(CLIMATE, "unknown")
+
+
+@pytest.mark.parametrize(
+    "reply,switch", [({"power": None}, "unknown"), ({"enabled": False}, "off")]
+)
+async def test_partial_disable_blocks_queued_activation(
+    hass: HomeAssistant, write_api: aioresponses, reply: dict, switch: str
+) -> None:
+    write_api.get(
+        ROOMS,
+        payload=[{**CONTROLLED, "manual_power": {"enabled": True, "power": 0.15}}],
+    )
+    await advance(hass, 62)
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def delayed(*args: object, **kwargs: object) -> CallbackResult:
+        started.set()
+        await release.wait()
+        return CallbackResult(payload={"id": "room-a", "manual_power": reply})
+
+    write_api.patch(ROOM_URL, callback=delayed)
+    disable = asyncio.create_task(toggle(hass, "turn_off"))
+    await asyncio.wait_for(started.wait(), 2)
+    activate = asyncio.create_task(toggle(hass, "turn_on"))
+    await asyncio.sleep(0)
+    release.set()
+    results = await asyncio.gather(disable, activate, return_exceptions=True)
+    assert results[0] is None
+    assert isinstance(results[1], HomeAssistantError)
+    assert hass.states.is_state(SWITCH, switch)
+    assert hass.states.is_state(NUMBER, "unknown")
+    assert len(write_api.requests["PATCH", URL(ROOM_URL)]) == 1
+
+
+async def test_external_disable_during_target_change(
+    hass: HomeAssistant, write_api: aioresponses
+) -> None:
+    write_api.get(
+        ROOMS,
+        payload=[{**CONTROLLED, "manual_power": {"enabled": True, "power": 0.15}}],
+    )
+    await advance(hass, 62)
+    write_api.patch(
+        ROOM_URL,
+        payload={
+            **CONTROLLED,
+            "target_temperature": 22,
+            "manual_power": {"enabled": False},
+        },
+    )
+    await set_target(hass, 22)
+    assert hass.states.is_state(SWITCH, "off")
+    assert hass.states.is_state(NUMBER, "unknown")
+    with pytest.raises(HomeAssistantError):
+        await toggle(hass, "turn_on")
+    assert len(write_api.requests["PATCH", URL(ROOM_URL)]) == 1
+
+
+@pytest.mark.parametrize(
+    "reply,number", [({"enabled": False}, "unknown"), ({"power": 0.3}, "30")]
+)
+async def test_partial_percentage_confirmation(
+    hass: HomeAssistant, write_api: aioresponses, reply: dict, number: str
+) -> None:
+    await automatic_room(hass, write_api, 0.15)
+    write_api.patch(ROOM_URL, payload={"id": "room-a", "manual_power": reply})
+    await select(hass, 30)
+    assert hass.states.is_state(SWITCH, "off")
+    assert hass.states.is_state(NUMBER, number)
