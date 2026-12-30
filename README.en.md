@@ -22,18 +22,13 @@ Smart Gulvvarme does not provide support for this integration.
 
 You need Home Assistant 2026.12.1 or later.
 
-[![Open Smart Gulvvarme in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=hasherdk&repository=ha-smart-gulvvarme&category=integration)
-
-1. Click the button and open your Home Assistant instance. Connect GitHub if prompted.
-2. If Marketplace asks, confirm that you want to add **hasherdk/ha-smart-gulvvarme**.
+1. Open **Settings → Marketplace**. Connect GitHub if prompted.
+2. Search for **Smart Gulvvarme** and select the integration.
 3. Check the version, select **Install** and restart Home Assistant.
 
-If the button doesn't work, open **Settings → Marketplace → Add from link**,
-paste the address below and select **Add**. Continue from step 3.
+You can also open the integration directly in Marketplace using the button below.
 
-```text
-https://github.com/hasherdk/ha-smart-gulvvarme
-```
+[![Open Smart Gulvvarme in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=hasherdk&repository=ha-smart-gulvvarme&category=integration)
 
 <!-- ha-marketplace:exclude-end -->
 
