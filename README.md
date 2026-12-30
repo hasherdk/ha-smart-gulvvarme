@@ -3,10 +3,18 @@ Smart Gulvvarme is currently marketed exclusively in Denmark, so this guide is w
 
 # Smart Gulvvarme til Home Assistant
 
-Med denne uofficielle integration kan du følge temperatur, luftfugtighed,
+Med denne integration kan du følge temperatur, luftfugtighed,
 batteriniveau og ventilens åbningstid i hvert rum. Du kan også se, om
 gatewayen er online. Med rumstyring kan du ændre den ønskede
 temperatur, vælge komfortniveau og styre ventilen manuelt.
+
+Dette er en uofficiel integration, som hverken er udviklet eller vedligeholdt
+af Smart Gulvvarme. Projektet har ingen tilknytning til virksomheden.
+Logoet bruges med tilladelse fra Smart Gulvvarme.
+
+Har du spørgsmål, problemer eller forslag til Home Assistant-integrationen,
+så kontakt mig via [GitHub Issues](https://github.com/hasherdk/ha-smart-gulvvarme/issues).
+Smart Gulvvarme yder ikke support på integrationen.
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -14,18 +22,13 @@ temperatur, vælge komfortniveau og styre ventilen manuelt.
 
 Du skal bruge Home Assistant 2026.12.1 eller nyere.
 
-[![Åbn Smart Gulvvarme i Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=hasherdk&repository=ha-smart-gulvvarme&category=integration)
-
-1. Klik på knappen, og åbn din Home Assistant. Forbind GitHub, hvis du bliver bedt om det.
-2. Bekræft, at du vil tilføje **hasherdk/ha-smart-gulvvarme**, hvis Marketplace spørger.
+1. Gå til **Indstillinger → Marketplace**. Forbind GitHub, hvis du bliver bedt om det.
+2. Søg efter **Smart Gulvvarme**, og vælg integrationen.
 3. Tjek versionen, vælg **Installer**, og genstart Home Assistant.
 
-Hvis knappen ikke virker, skal du gå til **Indstillinger → Marketplace → Tilføj fra link**,
-indsætte adressen nedenfor og vælge **Tilføj**. Fortsæt derefter fra trin 3.
+Du kan også åbne integrationen direkte i Marketplace med knappen nedenfor.
 
-```text
-https://github.com/hasherdk/ha-smart-gulvvarme
-```
+[![Åbn Smart Gulvvarme i Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=hasherdk&repository=ha-smart-gulvvarme&category=integration)
 
 <!-- ha-marketplace:exclude-end -->
 
