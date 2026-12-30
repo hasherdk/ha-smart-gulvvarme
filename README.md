@@ -3,10 +3,18 @@ Smart Gulvvarme is currently marketed exclusively in Denmark, so this guide is w
 
 # Smart Gulvvarme til Home Assistant
 
-Med denne uofficielle integration kan du følge temperatur, luftfugtighed,
+Med denne integration kan du følge temperatur, luftfugtighed,
 batteriniveau og ventilens åbningstid i hvert rum. Du kan også se, om
 gatewayen er online. Med rumstyring kan du ændre den ønskede
 temperatur, vælge komfortniveau og styre ventilen manuelt.
+
+Dette er en uofficiel integration, som hverken er udviklet eller vedligeholdt
+af Smart Gulvvarme. Projektet har ingen tilknytning til virksomheden.
+Logoet bruges med tilladelse fra Smart Gulvvarme.
+
+Har du spørgsmål, problemer eller forslag til Home Assistant-integrationen,
+så kontakt mig via [GitHub Issues](https://github.com/hasherdk/ha-smart-gulvvarme/issues).
+Smart Gulvvarme yder ikke support på integrationen.
 
 <!-- ha-marketplace:exclude-start -->
 

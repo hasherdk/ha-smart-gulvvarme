@@ -3,10 +3,18 @@ Smart Gulvvarme is currently marketed exclusively in Denmark.
 
 # Smart Gulvvarme for Home Assistant
 
-This unofficial integration shows each room's temperature, humidity, battery
+This integration shows each room's temperature, humidity, battery
 level and valve duty cycle. You can also check whether the gateway is online.
 With room control, you can change the target temperature, select a comfort level
 and control the valve manually.
+
+This is an unofficial integration. Smart Gulvvarme neither develops nor
+maintains it. The project is independent of the company and uses its logo
+with permission.
+
+If you have questions, problems or suggestions about the Home Assistant
+integration, please contact me via [GitHub Issues](https://github.com/hasherdk/ha-smart-gulvvarme/issues).
+Smart Gulvvarme does not provide support for this integration.
 
 <!-- ha-marketplace:exclude-start -->
 
